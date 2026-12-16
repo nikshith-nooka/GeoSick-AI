@@ -3,8 +3,8 @@ import React, { useState, useEffect } from 'react';
 import type { User, ActivityLogItem } from '../types';
 import { LockClosedIcon, ListBulletIcon, ScanIcon, ClipboardListIcon, BrainCircuitIcon, StethoscopeIcon, UserGroupIcon, DocumentChartBarIcon } from './icons';
 import { BackButton } from './BackButton';
+import { hybridDb } from '../services/hybridDb';
 
-const USERS_KEY = 'geosick_users';
 const GLOBAL_ACTIVITY_HISTORY_KEY = 'geosick_global_activity_history';
 
 const formatDateTime = (dateString?: string | null) => {
@@ -33,13 +33,13 @@ interface AdminDashboardPageProps {
 
 export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }) => {
     const [users, setUsers] = useState<User[]>([]);
+    const [error, setError] = useState('');
     const [activities, setActivities] = useState<ActivityLogItem[]>([]);
 
     useEffect(() => {
+        hybridDb.listUsers().then(setUsers).catch(e => setError(`Could not load users: ${e.message}`));
         try {
-            const storedUsers = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
             const storedActivities = JSON.parse(localStorage.getItem(GLOBAL_ACTIVITY_HISTORY_KEY) || '[]');
-            setUsers(storedUsers);
             setActivities(storedActivities);
         } catch (e) {
             console.error("Failed to load admin data from localStorage", e);
@@ -60,7 +60,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                         <h1 className="text-3xl md:text-4xl font-bold text-slate-800 tracking-tight">
                             Admin Dashboard
                         </h1>
-                        <p className="text-slate-600">Global Application Activity & User Management</p>
+                        <p className="text-slate-600">Registered accounts, and activity recorded in this browser</p>
                     </div>
                 </div>
             </header>
@@ -73,6 +73,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                            <UserGroupIcon className="w-6 h-6 text-slate-500" />
                            User Management ({nonAdminUsers.length})
                         </h2>
+                        {error && <p role="alert" className="text-sm text-red-600 mb-3">{error}</p>}
                         <div className="overflow-x-auto">
                             <table className="min-w-full divide-y divide-slate-200">
                                 <thead className="bg-slate-50">
@@ -84,7 +85,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                                 </thead>
                                 <tbody className="bg-white divide-y divide-slate-200">
                                     {nonAdminUsers.map(user => (
-                                        <tr key={user.phone}>
+                                        <tr key={user.id}>
                                             <td className="px-4 py-4 whitespace-nowrap">
                                                 <div className="text-sm font-medium text-slate-900">{user.name}</div>
                                                 <div className="text-sm text-slate-500">{user.email || user.phone}</div>
@@ -103,7 +104,7 @@ export const AdminDashboardPage: React.FC<AdminDashboardPageProps> = ({ onBack }
                 <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200/80">
                     <h2 className="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
                        <ListBulletIcon className="w-6 h-6 text-slate-500" />
-                       Global Activity
+                       Activity on This Device
                     </h2>
                     <div className="max-h-[65vh] overflow-y-auto pr-2">
                         {activities.length > 0 ? (
