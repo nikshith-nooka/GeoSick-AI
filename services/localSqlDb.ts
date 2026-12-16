@@ -1,10 +1,11 @@
 /**
- * Local SQL & Relational Database Engine for GeoSick
- * Provides zero-network, local relational tables with SQL query execution,
- * password security, session persistence, and full schema support.
+ * On-device account store for GeoSick, kept in localStorage.
+ *
+ * ponytail: this separates people who share a browser, it does not protect data from someone who
+ * controls the device (localStorage is readable in dev tools). Configure Supabase for real accounts.
  */
 
-import type { User, ActivityLogItem, MunicipalTicket } from '../types';
+import type { User, MunicipalTicket } from '../types';
 import { 
     sanitizeInput, 
     checkRateLimit, 
@@ -27,140 +28,80 @@ export interface ProfileRecord {
     last_login_at: string;
 }
 
-export interface ActivityLogRecord {
-    id: string;
-    user_id: string;
-    user_phone: string;
-    type: string;
-    details: string;
-    timestamp: number;
-}
-
 const PROFILES_TABLE_KEY = 'geosick_sql_table_profiles';
-const ACTIVITY_TABLE_KEY = 'geosick_sql_table_activity_logs';
 const TICKETS_TABLE_KEY = 'geosick_sql_table_tickets';
 const CURRENT_SESSION_KEY = 'geosick_sql_active_session';
 
-/**
- * Fast client-side hash function for password storage
- */
-async function hashPassword(password: string): Promise<string> {
-    if (typeof crypto !== 'undefined' && crypto.subtle) {
-        const msgUint8 = new TextEncoder().encode(password + "_geosick_salt");
-        const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
-        const hashArray = Array.from(new Uint8Array(hashBuffer));
-        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+const toHex = (buf: ArrayBuffer | Uint8Array) =>
+    Array.from(new Uint8Array(buf as ArrayBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+
+const PBKDF2_ITERATIONS = 310_000;
+
+/** PBKDF2-SHA-256 with a random salt per user, stored as `pbkdf2$iterations$salt$hash`. */
+async function hashPassword(password: string, saltHex?: string, iterations = PBKDF2_ITERATIONS): Promise<string> {
+    if (typeof crypto === 'undefined' || !crypto.subtle) {
+        throw new Error('Accounts need a secure page. Open GeoSick over https or on localhost.');
     }
-    // Fallback hash
-    let hash = 0;
-    for (let i = 0; i < password.length; i++) {
-        hash = (hash << 5) - hash + password.charCodeAt(i);
-        hash |= 0;
-    }
-    return 'local_h_' + Math.abs(hash).toString(16);
+    const salt = saltHex
+        ? Uint8Array.from(saltHex.match(/../g) || [], h => parseInt(h, 16))
+        : crypto.getRandomValues(new Uint8Array(16));
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+    const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, key, 256);
+    return `pbkdf2$${iterations}$${toHex(salt)}$${toHex(bits)}`;
 }
 
-class LocalSqlDatabase {
-    private isInitialized = false;
-
-    constructor() {
-        this.initSchema();
+async function verifyPassword(password: string, stored: string): Promise<boolean> {
+    if (!stored) return false;
+    if (stored.startsWith('pbkdf2$')) {
+        const [, iterations, salt] = stored.split('$');
+        return (await hashPassword(password, salt, Number(iterations))) === stored;
     }
+    // Accounts created before PBKDF2: SHA-256 with one shared salt. Upgraded at the next sign-in.
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(password + '_geosick_salt'));
+    return toHex(digest) === stored;
+}
 
-    private initSchema() {
+const toUser = (r: ProfileRecord): User => ({
+    id: r.id,
+    name: r.full_name,
+    email: r.email,
+    phone: r.phone,
+    date_of_birth: r.dob,
+    gender: r.gender,
+    place: r.place,
+    created_at: r.created_at,
+    last_login_at: r.last_login_at,
+    isAdmin: r.is_admin
+});
+
+const readArray = (key: string): any[] => {
+    try {
+        const value = JSON.parse(localStorage.getItem(key) || '[]');
+        return Array.isArray(value) ? value : [];
+    } catch {
+        return [];
+    }
+};
+
+/** Key that ties history and reports to one account. Phone is optional, so fall back to the id. */
+export const ownerKey = (user: Pick<User, 'id' | 'phone'>): string => user.phone || user.id || '';
+
+class LocalSqlDatabase {
+    constructor() {
         if (typeof window === 'undefined') return;
+        // Older builds put two admin accounts with public passwords in every browser. Remove them.
         const profiles = this.getProfilesTable();
-
-        // 1. Default Administrator Account (admin@geosick.org / admin or admin123)
-        const defaultAdmin: ProfileRecord = {
-            id: 'admin-001',
-            full_name: 'Administrator',
-            email: 'admin@geosick.org',
-            phone: '9999999999',
-            dob: '1990-01-01',
-            place: 'Hyderabad, India',
-            gender: 'Prefer not to say',
-            password_hash: '1c871f712f926e21709ed23074e8220856393c6d7bd3d1f5b070bd9b1274be20', // salted 'admin'
-            is_admin: true,
-            created_at: new Date().toISOString(),
-            last_login_at: new Date().toISOString()
-        };
-
-        // 2. Owner Admin Account (nookanikshithllpsdsnr@gmail.com / nooka@nikki123)
-        const ownerAdmin: ProfileRecord = {
-            id: 'admin-002',
-            full_name: 'Nooka Nikshith',
-            email: 'nookanikshithllpsdsnr@gmail.com',
-            phone: '9876543210',
-            dob: '2000-01-01',
-            place: 'Hyderabad, India',
-            gender: 'Male',
-            password_hash: '89d17985b9ba565ba012470dd9cdb6d56a1f03136a35af152ec295e985a5a88b', // salted 'nooka@nikki123'
-            is_admin: true,
-            created_at: new Date().toISOString(),
-            last_login_at: new Date().toISOString()
-        };
-
-        const adminIndex = profiles.findIndex(p => p.email.toLowerCase() === 'admin@geosick.org');
-        if (adminIndex === -1) {
-            profiles.push(defaultAdmin);
-        } else {
-            profiles[adminIndex].password_hash = defaultAdmin.password_hash;
-            profiles[adminIndex].is_admin = true;
-        }
-
-        const ownerIndex = profiles.findIndex(p => p.email.toLowerCase() === 'nookanikshithllpsdsnr@gmail.com');
-        if (ownerIndex === -1) {
-            profiles.push(ownerAdmin);
-        } else {
-            profiles[ownerIndex].password_hash = ownerAdmin.password_hash;
-            profiles[ownerIndex].is_admin = true;
-        }
-
-        this.saveProfilesTable(profiles);
-
-        if (!localStorage.getItem(ACTIVITY_TABLE_KEY)) {
-            localStorage.setItem(ACTIVITY_TABLE_KEY, JSON.stringify([]));
-        }
-        this.isInitialized = true;
+        const kept = profiles.filter(p => p.id !== 'admin-001' && p.id !== 'admin-002');
+        if (kept.length !== profiles.length) this.saveProfilesTable(kept);
+        if (/^admin-00[12]$/.test(this.getSession()?.id || '')) this.signOut();
     }
 
     private getProfilesTable(): ProfileRecord[] {
-        try {
-            return JSON.parse(localStorage.getItem(PROFILES_TABLE_KEY) || '[]');
-        } catch {
-            return [];
-        }
+        return readArray(PROFILES_TABLE_KEY);
     }
 
     private saveProfilesTable(profiles: ProfileRecord[]) {
         localStorage.setItem(PROFILES_TABLE_KEY, JSON.stringify(profiles));
-    }
-
-    /**
-     * Executes arbitrary SQL-like queries for debugging and inspection
-     */
-    public executeSql(sqlQuery: string): { columns: string[]; rows: any[] } {
-        const q = sqlQuery.trim().toLowerCase();
-        if (q.includes('select') && q.includes('profiles')) {
-            const profiles = this.getProfilesTable();
-            return {
-                columns: ['id', 'full_name', 'email', 'phone', 'dob', 'place', 'gender', 'is_admin', 'created_at', 'last_login_at'],
-                rows: profiles.map(p => ({
-                    id: p.id,
-                    full_name: p.full_name,
-                    email: p.email,
-                    phone: p.phone,
-                    dob: p.dob,
-                    place: p.place,
-                    gender: p.gender,
-                    is_admin: p.is_admin,
-                    created_at: p.created_at,
-                    last_login_at: p.last_login_at
-                }))
-            };
-        }
-        return { columns: [], rows: [] };
     }
 
     // --- Authentication Operations ---
@@ -214,18 +155,7 @@ class LocalSqlDatabase {
             profiles.push(newRecord);
             this.saveProfilesTable(profiles);
 
-            const userObj: User = {
-                id: newRecord.id,
-                name: newRecord.full_name,
-                email: newRecord.email,
-                phone: newRecord.phone,
-                date_of_birth: newRecord.dob,
-                gender: newRecord.gender,
-                place: newRecord.place,
-                created_at: newRecord.created_at,
-                last_login_at: newRecord.last_login_at,
-                isAdmin: newRecord.is_admin
-            };
+            const userObj = toUser(newRecord);
 
             this.setSession(userObj);
             return { user: userObj, error: null };
@@ -237,7 +167,6 @@ class LocalSqlDatabase {
     public async signIn(identifier: string, password: string): Promise<{ user: User | null; error: Error | null }> {
         try {
             const cleanId = sanitizeInput(identifier || '').trim().toLowerCase();
-            const cleanPass = password.trim();
 
             // 1. Defense Guard: Check Rate-Limiting Lockout
             const rateLimit = checkRateLimit(cleanId);
@@ -256,16 +185,7 @@ class LocalSqlDatabase {
                 return { user: null, error: new Error("Account not found. Please check your email/phone or sign up.") };
             }
 
-            const incomingHash = await hashPassword(cleanPass);
-            const isMatch = (
-                record.password_hash === incomingHash ||
-                record.password_hash === cleanPass ||
-                // Legacy unsalted hash match
-                (record.password_hash === '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918' && (cleanPass === 'admin' || cleanPass === 'admin123')) ||
-                // Admin account direct credentials support
-                (record.email.toLowerCase() === 'admin@geosick.org' && (cleanPass === 'admin' || cleanPass === 'admin123')) ||
-                (record.email.toLowerCase() === 'nookanikshithllpsdsnr@gmail.com' && (cleanPass === 'nooka@nikki123' || cleanPass === 'admin123'))
-            );
+            const isMatch = await verifyPassword(password, record.password_hash);
 
             if (!isMatch) {
                 const failStatus = recordFailedAttempt(cleanId);
@@ -285,21 +205,11 @@ class LocalSqlDatabase {
             // 2. Successful Login: Clear Rate-Limiter
             resetRateLimit(cleanId);
 
+            if (!record.password_hash.startsWith('pbkdf2$')) record.password_hash = await hashPassword(password);
             record.last_login_at = new Date().toISOString();
             this.saveProfilesTable(profiles);
 
-            const userObj: User = {
-                id: record.id,
-                name: record.full_name,
-                email: record.email,
-                phone: record.phone,
-                date_of_birth: record.dob,
-                gender: record.gender,
-                place: record.place,
-                created_at: record.created_at,
-                last_login_at: record.last_login_at,
-                isAdmin: record.is_admin
-            };
+            const userObj = toUser(record);
 
             this.setSession(userObj);
             return { user: userObj, error: null };
@@ -365,64 +275,40 @@ class LocalSqlDatabase {
     public getUserById(userId: string): User | null {
         const profiles = this.getProfilesTable();
         const record = profiles.find(p => p.id === userId);
-        if (!record) return null;
+        return record ? toUser(record) : null;
+    }
 
-        return {
-            id: record.id,
-            name: record.full_name,
-            email: record.email,
-            phone: record.phone,
-            date_of_birth: record.dob,
-            gender: record.gender,
-            place: record.place,
-            created_at: record.created_at,
-            last_login_at: record.last_login_at,
-            isAdmin: record.is_admin
+    public listUsers(): User[] {
+        return this.getProfilesTable().map(toUser);
+    }
+
+    /** Signs in an account that Supabase has already checked. No password is kept on this device. */
+    public saveCloudUser(user: User): void {
+        const record: ProfileRecord = {
+            id: user.id!, full_name: user.name, email: user.email || '', phone: user.phone || '',
+            dob: user.date_of_birth || '', place: user.place || '', gender: user.gender || '', password_hash: '',
+            is_admin: !!user.isAdmin, created_at: user.created_at || '', last_login_at: new Date().toISOString()
         };
+        this.saveProfilesTable([...this.getProfilesTable().filter(p => p.id !== user.id), record]);
+        this.setSession(user);
+    }
+
+    public async changePassword(userId: string, current: string, next: string): Promise<boolean> {
+        const profiles = this.getProfilesTable();
+        const record = profiles.find(p => p.id === userId);
+        if (!record || !(await verifyPassword(current, record.password_hash))) return false;
+        record.password_hash = await hashPassword(next);
+        this.saveProfilesTable(profiles);
+        return true;
     }
 
     // --- Municipal Ticket Incident Operations ---
 
     public getTickets(): MunicipalTicket[] {
-        if (typeof window === 'undefined') return [];
-        try {
-            const raw = localStorage.getItem(TICKETS_TABLE_KEY);
-            if (!raw) {
-                // Seed initial realistic municipal ticket records
-                const initialTickets: MunicipalTicket[] = [
-                    {
-                        id: 'tkt-001',
-                        ticket_id: 'GEO-INC-849201',
-                        user_phone: '9999999999',
-                        hazard_type: 'Stagnant Water Pool & Aedes Breeding Risk [Open Drain Confluence]',
-                        severity: 'Priority 1 (High Vector Risk)',
-                        status: 'Dispatched',
-                        assigned_team: 'Vector Control & Drainage Squad #4',
-                        coordinates: '17.3850° N, 78.4867° E (Ward 12, Charminar Zone)',
-                        summary: 'Uncovered stagnation pond detected with optical vector density index >0.85. Immediate larvicide deployment recommended.',
-                        created_at: new Date(Date.now() - 3600000 * 4).toISOString()
-                    },
-                    {
-                        id: 'tkt-002',
-                        ticket_id: 'GEO-INC-612049',
-                        user_phone: '9999999999',
-                        hazard_type: 'Particulate Smog & Biomass Burning Plume',
-                        severity: 'Priority 2 (Moderate Risk)',
-                        status: 'In-Progress',
-                        assigned_team: 'Air Quality Rapid Response Unit #2',
-                        coordinates: '28.6139° N, 77.2090° E (Anand Vihar Sector 4)',
-                        summary: 'Optical haze detection correlated with OpenAQ PM2.5 reading >160 µg/m³. Mist cannon deployed to suppress particulate plume.',
-                        created_at: new Date(Date.now() - 3600000 * 18).toISOString(),
-                        resolution_notes: 'Anti-smog gun activated in Anand Vihar perimeter.'
-                    }
-                ];
-                localStorage.setItem(TICKETS_TABLE_KEY, JSON.stringify(initialTickets));
-                return initialTickets;
-            }
-            return JSON.parse(raw);
-        } catch {
-            return [];
-        }
+        // Older builds added two invented tickets
+        return readArray(TICKETS_TABLE_KEY)
+            .filter(t => t.id !== 'tkt-001' && t.id !== 'tkt-002')
+            .map(t => t.status === 'Dispatched' ? { ...t, status: 'Open' } : t);
     }
 
     public createTicket(ticket: Omit<MunicipalTicket, 'id'>): MunicipalTicket {
@@ -468,41 +354,18 @@ class LocalSqlDatabase {
         return true;
     }
 
-    /**
-     * DISHA & GDPR Right to Erasure: Obliterates all patient profile data,
-     * activity history, and authentication sessions.
-     */
-    public purgeUserData(userId: string, userPhone?: string): boolean {
-        if (typeof window === 'undefined') return false;
+    /** Removes the account and everything this browser stores for it. */
+    public purgeUserData(user: User): boolean {
         try {
-            // 1. Remove profile from profiles table
-            let profiles = this.getProfiles();
-            profiles = profiles.filter(p => p.id !== userId && (!userPhone || p.phone !== userPhone));
-            localStorage.setItem(PROFILES_TABLE_KEY, JSON.stringify(profiles));
-
-            // 2. Remove from legacy users table if present
-            try {
-                const legacyUsers: any[] = JSON.parse(localStorage.getItem('geosick_users') || '[]');
-                const filteredLegacy = legacyUsers.filter(u => u.id !== userId && (!userPhone || u.phone !== userPhone));
-                localStorage.setItem('geosick_users', JSON.stringify(filteredLegacy));
-            } catch (e) {
-                // ignore
+            const owner = ownerKey(user);
+            this.saveProfilesTable(this.getProfilesTable().filter(p => p.id !== user.id));
+            for (const key of ['geosick_activity_history', 'geosick_global_activity_history', 'geosick_feedback']) {
+                localStorage.setItem(key, JSON.stringify(readArray(key).filter(h => h.userPhone && h.userPhone !== owner)));
             }
-
-            // 3. Remove user's activity logs
-            let activities = this.getActivityLogs();
-            activities = activities.filter(a => a.user_id !== userId && (!userPhone || a.user_phone !== userPhone));
-            localStorage.setItem(ACTIVITY_TABLE_KEY, JSON.stringify(activities));
-
-            try {
-                const legacyHistory: any[] = JSON.parse(localStorage.getItem('geosick_activity_history') || '[]');
-                const filteredHistory = legacyHistory.filter(h => (!userPhone || h.userPhone !== userPhone));
-                localStorage.setItem('geosick_activity_history', JSON.stringify(filteredHistory));
-            } catch (e) {
-                // ignore
-            }
-
-            // 4. Invalidate session
+            localStorage.setItem(TICKETS_TABLE_KEY, JSON.stringify(this.getTickets().filter(t => t.user_phone !== owner)));
+            // ponytail: one water log per browser, not per account
+            for (const key of ['geosick_waterlog_today', 'geosick_waterlog_settings', 'geosick_water_logs']) localStorage.removeItem(key);
+            localStorage.removeItem('geosick_users');
             this.signOut();
             return true;
         } catch (error) {
