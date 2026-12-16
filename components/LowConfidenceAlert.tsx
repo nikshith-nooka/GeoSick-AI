@@ -8,12 +8,12 @@ interface LowConfidenceAlertProps {
 }
 
 export const LowConfidenceAlert: React.FC<LowConfidenceAlertProps> = ({
-  confidenceScore = 0.58,
-  reason = 'Sub-optimal lighting, artifact interference, or atypical multi-system presentation detected.',
+  confidenceScore,
+  reason = '',
   onRetake,
   onFindClinic,
 }) => {
-  const percentage = Math.round(confidenceScore * 100);
+  const percentage = confidenceScore === undefined ? null : Math.round(confidenceScore * 100);
 
   return (
     <div className="w-full my-4 rounded-xl border-2 border-amber-500/50 bg-gradient-to-b from-amber-950/40 to-black/60 p-4 sm:p-5 backdrop-blur-md text-gray-200 shadow-xl">
@@ -32,25 +32,25 @@ export const LowConfidenceAlert: React.FC<LowConfidenceAlertProps> = ({
         <div className="flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <h4 className="text-base font-bold text-amber-300 flex items-center gap-2">
-              <span>⚠️ Low Clinical Confidence ({percentage}%)</span>
+              <span>⚠️ Low confidence{percentage !== null && ` (${percentage}%)`}</span>
               <span className="text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
-                Secondary Verification Required
+                Ask a professional
               </span>
             </h4>
           </div>
 
           <p className="text-sm text-gray-300 leading-relaxed mb-3">
-            The neural inference engine returned a confidence rating below the clinical safety threshold (70%). {reason}
+            {reason || 'The model score is below 70%. Treat this result as a guess.'}
           </p>
 
-          <div className="w-full bg-gray-800 rounded-full h-2.5 mb-4 overflow-hidden border border-gray-700">
+          {percentage !== null && <div className="w-full bg-gray-800 rounded-full h-2.5 mb-4 overflow-hidden border border-gray-700">
             <div
               className={`h-full transition-all duration-700 rounded-full ${
                 percentage < 50 ? 'bg-red-500' : 'bg-amber-400'
               }`}
               style={{ width: `${Math.max(percentage, 8)}%` }}
             />
-          </div>
+          </div>}
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
             {onRetake && (
@@ -73,7 +73,7 @@ export const LowConfidenceAlert: React.FC<LowConfidenceAlertProps> = ({
                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                 </svg>
-                <span>Locate Verified Clinics</span>
+                <span>Find Clinics</span>
               </button>
             )}
 
