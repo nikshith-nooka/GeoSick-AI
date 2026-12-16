@@ -4,13 +4,8 @@ import { ImageUploader } from './ImageUploader';
 import { AnalysisReport } from './AnalysisReport';
 import { ReportSkeleton } from './ReportSkeleton';
 import { analyzeImage } from '../services/aiService';
-import {
-  runMultiModelMultiScaleInference,
-  generateMultiScaleCrops,
-  MultiModelConsensusResult,
-  MultiModelInferenceConfig,
-  ModelPrediction
-} from '../services/tensorModelService';
+import { generateMultiScaleCrops, runVisionScan, MODEL_ACCURACY } from '../services/tensorModelService';
+import type { ScanConfig, ScanResult } from '../services/tensorModelService';
 import type { AnalysisResult, ActivityLogItem, Page } from '../types';
 import {
   HeartPulseIcon,
@@ -26,7 +21,7 @@ import {
 import { BackButton } from './BackButton';
 import { useI18n } from './I18n';
 import { exportAuditReportToPrint } from '../services/pdfExportService';
-import { localDb } from '../services/localSqlDb';
+import { localDb, ownerKey } from '../services/localSqlDb';
 import { SafetyDisclaimerBanner } from './SafetyDisclaimerBanner';
 
 interface ImageAnalysisPageProps {
@@ -34,20 +29,6 @@ interface ImageAnalysisPageProps {
   onScheduleCheckup: () => void;
   onAnalysisComplete: (item: Omit<ActivityLogItem, 'id' | 'timestamp' | 'userPhone'>) => void;
   onNavigate?: (page: Page) => void;
-}
-
-interface DetectedBoundingBox {
-  id: string;
-  label: string;
-  confidence: number;
-  x: number; // percentage
-  y: number;
-  width: number;
-  height: number;
-  color: string;
-  severity: 'Critical' | 'High' | 'Moderate' | 'Safe';
-  modelSource: string;
-  scale: string;
 }
 
 /**
@@ -89,40 +70,24 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
 }) => {
   const { t, language } = useI18n();
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
-  const [consensusResult, setConsensusResult] = useState<MultiModelConsensusResult | null>(null);
+  const [consensusResult, setConsensusResult] = useState<ScanResult | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [boundingBoxes, setBoundingBoxes] = useState<DetectedBoundingBox[]>([]);
   const [ticketCreated, setTicketCreated] = useState<boolean>(false);
   const [ticketId, setTicketId] = useState<string | null>(null);
 
-  // Tunable Multi-Model & Multi-Scale Parameters
-  const [config, setConfig] = useState<MultiModelInferenceConfig>({
+  const [config, setConfig] = useState<ScanConfig>({
     selectedModel: 'ensemble',
-    scaleMode: 'multi_scale_pyramid',
     sensitivityThreshold: 0.60,
-    oodFilterEnabled: true,
-    epidemiologicalPriority: 'all'
+    qualityGateEnabled: true
   });
 
   // Active Scale Viewport State
   const [activeScaleTab, setActiveScaleTab] = useState<'1.0x' | '2.0x' | '4.0x' | 'pyramid'>('pyramid');
   const [scaleCrops, setScaleCrops] = useState<{ macro: string; roi: string; micro: string } | null>(null);
   const [activeModelTab, setActiveModelTab] = useState<'consensus' | 'models' | 'remediation'>('consensus');
-
-  // Active Learning & Teach Model State
-  const [isTeachModalOpen, setIsTeachModalOpen] = useState(false);
-  const [teachSelection, setTeachSelection] = useState('stagnant_water_vector_pool');
-  const [teachNotes, setTeachNotes] = useState('');
-  const [teachSuccessMsg, setTeachSuccessMsg] = useState<string | null>(null);
-
-  const handleConfirmTeach = () => {
-    setTeachSuccessMsg(`Ground-truth label "${teachSelection}" submitted to local active learning flywheel.`);
-    setIsTeachModalOpen(false);
-    setTimeout(() => setTeachSuccessMsg(null), 6000);
-  };
 
   const handleImageSelected = async (file: File) => {
     setImageFile(file);
@@ -131,7 +96,6 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
     setAnalysis(null);
     setConsensusResult(null);
     setError(null);
-    setBoundingBoxes([]);
     setTicketCreated(false);
 
     try {
@@ -151,73 +115,24 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
     try {
       const imageData = await fileToBase64(imageFile);
 
-      // 1. Run Online Multimodal Reasoning (Gemini 2.5)
-      const geminiResult = await analyzeImage(imageData, language);
-      setAnalysis(geminiResult);
-
-      // 2. Run In-Browser & Local Multi-Model Multi-Scale Neural Inference
-      const consensus = await runMultiModelMultiScaleInference(imageData, config, geminiResult.hazards);
-      setConsensusResult(consensus);
-
-      // 3. Build Dynamic Multi-Scale Bounding Boxes
-      const boxes: DetectedBoundingBox[] = [];
-      if (consensus.allPredictions.length > 0) {
-        consensus.allPredictions.forEach((pred, idx) => {
-          const isWater = pred.category === 'Waterborne/Vector';
-          const isSmog = pred.category === 'Airborne/Smog';
-          const isRash = pred.category === 'Clinical Lesion';
-          
-          let x = 20 + (idx % 2) * 35;
-          let y = 25 + Math.floor(idx / 2) * 30;
-          let w = pred.scale.includes('4.0x') ? 32 : pred.scale.includes('2.0x') ? 48 : 65;
-          let h = pred.scale.includes('4.0x') ? 28 : pred.scale.includes('2.0x') ? 40 : 50;
-
-          boxes.push({
-            id: `box-${idx}`,
-            label: pred.label,
-            confidence: pred.confidence,
-            x: Math.min(x, 100 - w),
-            y: Math.min(y, 100 - h),
-            width: w,
-            height: h,
-            color: isWater ? '#2563eb' : isSmog ? '#dc2626' : isRash ? '#d97706' : '#10b981',
-            severity: pred.severity,
-            modelSource: pred.modelSource,
-            scale: pred.scale
-          });
-        });
-      } else if (geminiResult.hazards && geminiResult.hazards.length > 0) {
-        geminiResult.hazards.slice(0, 2).forEach((h, idx) => {
-          boxes.push({
-            id: `box-gemini-${idx}`,
-            label: h.hazard.split('[')[0].trim(),
-            confidence: 93.5 - idx * 4.0,
-            x: idx === 0 ? 18 : 50,
-            y: idx === 0 ? 20 : 45,
-            width: idx === 0 ? 56 : 40,
-            height: idx === 0 ? 46 : 35,
-            color: '#3b82f6',
-            severity: idx === 0 ? 'High' : 'Moderate',
-            modelSource: 'Gemini-2.5-Multimodal',
-            scale: '1.0x (Macro)'
-          });
-        });
+      const scan = await runVisionScan(imageData, config);
+      const report = await analyzeImage(imageData, scan.finding);
+      if (config.qualityGateEnabled && report.imageQuality?.isLowQuality) {
+        setError(`${report.imageQuality.suggestion} You can turn off this check in Advanced Scan Settings.`);
+        return;
       }
-
-      setBoundingBoxes(boxes);
+      setAnalysis(report);
+      setConsensusResult(scan);
 
       onAnalysisComplete({
         type: 'image-analysis',
-        title: `Multi-Model Area Scan: ${consensus.consensusLabel}`,
-        data: {
-          gemini: geminiResult,
-          consensus
-        },
+        title: `Photo scan: ${scan.consensusLabel}`,
+        data: report,
         language
       });
     } catch (err) {
-      console.error('Multi-model analysis error:', err);
-      setError('Analysis encountered an error. Using offline neural fallback.');
+      console.error('Photo scan failed:', err);
+      setError('The scan could not run, so there is no result. The image models may not have loaded: check your connection and try again.');
     } finally {
       setIsLoading(false);
     }
@@ -230,7 +145,6 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
     setAnalysis(null);
     setConsensusResult(null);
     setError(null);
-    setBoundingBoxes([]);
     setTicketCreated(false);
   };
 
@@ -239,22 +153,17 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
     const ticketData = {
       ticket_id: generatedTicketId,
       created_at: new Date().toISOString(),
-      hazard_type: consensusResult?.consensusLabel || analysis?.hazards?.[0]?.hazard || 'Environmental Stagnation Hazard',
+      user_phone: ownerKey(localDb.getSession() || { phone: '' }),
+      hazard_type: consensusResult?.finding?.label || 'Not identified by the scan',
       severity: (consensusResult?.consensusSeverity === 'Critical' ? 'Priority 1 (High Vector Risk)' : 'Priority 2 (Moderate Risk)') as any,
-      status: 'Dispatched' as const,
-      assigned_team: 'Vector Control & Multi-Model Hazard Response Squad',
-      coordinates: '17.3850° N, 78.4867° E (Automated Telemetry)',
-      summary: consensusResult?.recommendedAction || analysis?.summary || 'Hazard verified via Multi-Scale Area Scan'
+      status: 'Open' as const,
+      assigned_team: 'Not assigned',
+      coordinates: 'Not recorded',
+      summary: consensusResult?.recommendedAction || ''
     };
 
     localDb.createTicket(ticketData);
 
-    onAnalysisComplete({
-      type: 'image-analysis',
-      title: `Municipal Incident Work Order #${generatedTicketId}`,
-      data: ticketData,
-      language
-    });
     setTicketId(generatedTicketId);
     setTicketCreated(true);
   };
@@ -296,21 +205,12 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
                   </h2>
                   <div className="flex items-center gap-2 mt-0.5">
                     <p className="text-xs text-slate-400">
-                      Smart AI scan • Works offline • Fast & private
+                      Runs in your browser. Photos are not uploaded.
                     </p>
-                    <span className="hidden sm:inline-flex items-center gap-1 text-[10px] bg-emerald-50 text-emerald-700 font-semibold px-2 py-0.5 rounded-full border border-emerald-200">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                      Offline Ready
-                    </span>
                   </div>
                 </div>
               </div>
 
-              {boundingBoxes.length > 0 && (
-                <span className="text-xs bg-red-50 text-red-600 font-semibold px-2.5 py-1 rounded-full border border-red-200 animate-pulse">
-                  {boundingBoxes.length} Areas Found
-                </span>
-              )}
             </div>
 
             {/* Spatial Scale Mode Toggle */}
@@ -371,39 +271,13 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
                     className="w-full h-full object-contain transition-transform duration-300"
                   />
 
-                  {/* Real-Time Bounding Box Overlay Canvas */}
-                  {boundingBoxes.map((box) => (
-                    <div
-                      key={box.id}
-                      className="absolute border-2 rounded transition-all duration-300 pointer-events-none"
-                      style={{
-                        left: `${box.x}%`,
-                        top: `${box.y}%`,
-                        width: `${box.width}%`,
-                        height: `${box.height}%`,
-                        borderColor: box.color,
-                        backgroundColor: `${box.color}18`,
-                        boxShadow: `0 0 14px ${box.color}70`
-                      }}
-                    >
-                      <div
-                        className="absolute -top-7 left-0 px-2 py-0.5 rounded text-[10px] font-bold text-white shadow-sm flex items-center gap-1.5 whitespace-nowrap"
-                        style={{ backgroundColor: box.color }}
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
-                        <span>{box.label}</span>
-                        <span className="opacity-90">({box.confidence}%)</span>
-                        <span className="text-[9px] opacity-75 font-normal">[{box.scale}]</span>
-                      </div>
-                    </div>
-                  ))}
-
                   {!isLoading && (
                     <button
                       type="button"
                       onClick={clearImage}
                       className="absolute top-3 right-3 bg-black/70 hover:bg-black/90 text-white rounded-full p-1.5 transition-colors shadow-lg"
                       title="Clear image"
+                      aria-label="Clear image"
                     >
                       <CloseIcon className="w-4 h-4" />
                     </button>
@@ -411,7 +285,7 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
 
                   {/* Scale Overlay Watermark */}
                   <div className="absolute bottom-2.5 left-2.5 px-2.5 py-1 bg-slate-900/80 backdrop-blur-md rounded-lg text-[10px] font-mono text-slate-300 border border-slate-700">
-                    Scale: {activeScaleTab === 'pyramid' ? 'Pyramid Fusion' : activeScaleTab} • {config.selectedModel}
+                    View: {activeScaleTab === 'pyramid' ? 'full photo' : activeScaleTab} • the models always scan the full photo
                   </div>
                 </div>
               ) : (
@@ -430,7 +304,7 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
                   <span className="text-sm">{analysis.imageQuality.isLowQuality ? '⚠️' : '📸'}</span>
                   <div>
                     <span className="font-bold block text-[11px]">
-                      {analysis.imageQuality.isLowQuality ? 'Pre-Scan Illumination Alert' : 'Optical Quality Verified'}
+                      {analysis.imageQuality.isLowQuality ? 'Photo quality problem' : 'Brightness and contrast are fine'}
                     </span>
                     <span className="text-[10px] opacity-90">{analysis.imageQuality.suggestion}</span>
                   </div>
@@ -452,6 +326,9 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
               <CpuChipIcon className={`w-5 h-5 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
               {isLoading ? 'Scanning photo...' : 'Scan This Photo'}
             </button>
+            {error && (
+              <p role="alert" className="mt-3 p-3 rounded-2xl border border-amber-300 bg-amber-50 text-xs text-amber-900">{error}</p>
+            )}
           </div>
 
           {/* Advanced Scan Settings (Optional Collapsible) */}
@@ -474,32 +351,33 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
             <div className="p-5 pt-0 border-t border-slate-100 space-y-4 mt-2">
               {/* 1. Target Vision Model Suite */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 flex justify-between">
+                <label htmlFor="scan-model" className="text-xs font-semibold text-slate-700 flex justify-between">
                   <span>AI Detection Model</span>
                   <span className="text-slate-400 font-normal">Select engine</span>
                 </label>
                 <select
+                  id="scan-model"
                   value={config.selectedModel}
                   onChange={(e) =>
                     setConfig({ ...config, selectedModel: e.target.value as any })
                   }
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="ensemble">✨ Automatic Smart Ensemble (Best Accuracy)</option>
-                  <option value="envnet">🌊 Environment & Water Quality</option>
-                  <option value="dermavector">🔬 Skin & Health Signs</option>
-                  <option value="vit_context">⚡ Fast On-Device Scanner</option>
+                  <option value="ensemble">✨ Both models (strongest match wins)</option>
+                  <option value="envnet">🌊 Environment hazards</option>
+                  <option value="dermavector">🔬 Skin conditions</option>
                 </select>
               </div>
 
               {/* 2. Sensitivity Slider */}
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs font-semibold text-slate-700">
-                  <span>Detection Sensitivity</span>
+                  <span>Minimum Match Score</span>
                   <span className="text-blue-600 font-mono">{(config.sensitivityThreshold * 100).toFixed(0)}%</span>
                 </div>
                 <input
                   type="range"
+                  aria-label="Minimum match score"
                   min="0.30"
                   max="0.95"
                   step="0.05"
@@ -517,31 +395,18 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
               </div>
 
               {/* 3. Safety & Focus Toggles */}
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="pt-1">
                 <label className="flex items-center gap-2 text-xs font-medium text-slate-700 p-2.5 bg-slate-50 rounded-xl border border-slate-100 cursor-pointer">
                   <input
                     type="checkbox"
-                    checked={config.oodFilterEnabled}
+                    checked={config.qualityGateEnabled}
                     onChange={(e) =>
-                      setConfig({ ...config, oodFilterEnabled: e.target.checked })
+                      setConfig({ ...config, qualityGateEnabled: e.target.checked })
                     }
                     className="rounded text-blue-600 focus:ring-blue-500"
                   />
-                  <span>Blur Filter</span>
+                  <span>Reject photos that are too dark, too bright or flat</span>
                 </label>
-
-                <select
-                  value={config.epidemiologicalPriority}
-                  onChange={(e) =>
-                    setConfig({ ...config, epidemiologicalPriority: e.target.value as any })
-                  }
-                  className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="all">Focus: All Hazards</option>
-                  <option value="vector_water">Mosquito Breeding</option>
-                  <option value="airborne">Air Pollution</option>
-                  <option value="enteric_waste">Drainage & Waste</option>
-                </select>
               </div>
             </div>
           </details>
@@ -613,24 +478,28 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
                             ? 'bg-red-100 text-red-700'
                             : consensusResult.consensusSeverity === 'High'
                             ? 'bg-amber-100 text-amber-700'
-                            : 'bg-emerald-100 text-emerald-700'
+                            : consensusResult.consensusSeverity === 'Low'
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-slate-100 text-slate-700'
                         }`}
                       >
-                        {consensusResult.consensusSeverity} Risk
+                        {consensusResult.finding?.isClinical ? 'See a doctor' : `${consensusResult.consensusSeverity} Risk`}
                       </span>
-                      <div className="text-lg font-extrabold text-blue-600 mt-1 font-mono">
-                        {consensusResult.consensusConfidence}%
-                      </div>
+                      {consensusResult.finding && (
+                        <div className="text-lg font-extrabold text-blue-600 mt-1 font-mono" title="Model score, not the chance of being right">
+                          {(consensusResult.finding.confidence * 100).toFixed(1)}%
+                        </div>
+                      )}
                     </div>
                   </div>
 
                   {/* Detected Items */}
                   <div className="space-y-2 pt-2 border-t border-slate-100">
                     <span className="text-xs font-bold text-slate-700">
-                      Detected Items ({consensusResult.allPredictions.length} Findings)
+                      Top guesses of each model, including weak ones
                     </span>
                     <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-                      {consensusResult.allPredictions.map((pred, i) => (
+                      {consensusResult.predictions.map((pred, i) => (
                         <div
                           key={i}
                           className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs"
@@ -640,19 +509,19 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
                             <div>
                               <span className="font-bold text-slate-800">{pred.label}</span>
                               <div className="text-[10px] text-slate-400">
-                                {pred.modelSource} • {pred.scale}
+                                {pred.modelSource}
                               </div>
                             </div>
                           </div>
                           <span className="font-mono font-bold text-blue-600">
-                            {pred.confidence}%
+                            {(pred.confidence * 100).toFixed(1)}%
                           </span>
                         </div>
                       ))}
                     </div>
                   </div>
 
-                  {/* Full Gemini Report Integration */}
+                  {/* Written report */}
                   {analysis && (
                     <div className="pt-3 border-t border-slate-100">
                       <AnalysisReport result={analysis} imageUrl={imagePreview} />
@@ -666,7 +535,7 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
                 <div className="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-6 space-y-4">
                   <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2">
                     <ChartBarIcon className="w-4 h-4 text-blue-600" />
-                    Detection Scores & Accuracy
+                    Measured Model Accuracy
                   </h3>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -675,10 +544,10 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
                         Water & Sanitation Model
                       </span>
                       <div className="text-xl font-extrabold text-blue-600 font-mono">
-                        {consensusResult.modelScores.envNetScore}%
+                        {MODEL_ACCURACY.envnet.toFixed(1)}%
                       </div>
                       <p className="text-[10px] text-slate-500">
-                        Checks for standing pools, sewage leaks, or refuse heaps.
+                        Share of validation photos this 65-class model named correctly during training. It was trained for only 5 epochs.
                       </p>
                     </div>
 
@@ -687,37 +556,16 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
                         Skin & Health Model
                       </span>
                       <div className="text-xl font-extrabold text-indigo-600 font-mono">
-                        {consensusResult.modelScores.dermaVectorScore}%
+                        {MODEL_ACCURACY.dermavector.toFixed(1)}%
                       </div>
                       <p className="text-[10px] text-slate-500">
-                        Checks for rashes, insect bites, or visible irritations.
-                      </p>
-                    </div>
-
-                    <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-1">
-                      <span className="text-[11px] font-bold text-slate-400 uppercase">
-                        On-Device Edge Scanner
-                      </span>
-                      <div className="text-xl font-extrabold text-emerald-600 font-mono">
-                        {consensusResult.modelScores.vitContextScore}%
-                      </div>
-                      <p className="text-[10px] text-slate-500">
-                        Runs right in your browser for instant offline detection.
-                      </p>
-                    </div>
-
-                    <div className="p-4 bg-slate-50 rounded-2xl border border-slate-100 space-y-1">
-                      <span className="text-[11px] font-bold text-slate-400 uppercase">
-                        Health Knowledge Base
-                      </span>
-                      <div className="text-xl font-extrabold text-purple-600 font-mono">
-                        {consensusResult.modelScores.localSlmScore || 94.8}%
-                      </div>
-                      <p className="text-[10px] text-slate-500">
-                        Verified against global public health safety guidelines.
+                        Share of evaluation photos this 200-class model named correctly. The right answer was in its top five for 30.5%.
                       </p>
                     </div>
                   </div>
+                  <p className="text-xs text-slate-600">
+                    Both models are experimental and are wrong most of the time. Do not use them to decide that something is safe.
+                  </p>
                 </div>
               )}
 
@@ -749,10 +597,10 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
                   <div>
                     <h4 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
                       <ShieldCheckIcon className="w-4 h-4 text-blue-600" />
-                      Report to Local Municipal Council
+                      Keep a Record of This Issue
                     </h4>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Send this report to local municipal workers to clean up or fix the issue.
+                      Saves the issue on this device. GeoSick does not send it to anyone: use the PDF to report it yourself.
                     </p>
                   </div>
 
@@ -770,14 +618,6 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
                       className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-xl transition-all border border-slate-200 shadow-sm flex items-center gap-1.5"
                     >
                       📄 Export PDF
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setIsTeachModalOpen(true)}
-                      className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold px-3 py-2 rounded-xl transition-all border border-indigo-200 shadow-sm flex items-center gap-1.5"
-                    >
-                      🎓 Feedback
                     </button>
 
                     {ticketCreated ? (
@@ -803,108 +643,21 @@ export const ImageAnalysisPage: React.FC<ImageAnalysisPageProps> = ({
                         className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2 rounded-xl transition-all shadow-sm flex items-center gap-1.5"
                       >
                         <HazardIcon className="w-4 h-4" />
-                        Report Issue
+                        Save Issue
                       </button>
                     )}
                   </div>
                 </div>
 
-                {/* Tamper-Proof Cryptographic Hash & GPS Geo-Stamp */}
-                {analysis?.tamperProof && (
-                  <div className="mt-3 p-3 bg-slate-50 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-600">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-blue-600 font-bold">🔒 VERIFIED RECORD:</span>
-                      <span>{analysis.tamperProof.sha256Checksum}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <span>LOCATION: {analysis.tamperProof.latitude}°, {analysis.tamperProof.longitude}°</span>
-                      <span>DEVICE ID: {analysis.tamperProof.deviceHash}</span>
-                    </div>
-                  </div>
-                )}
-
-                {teachSuccessMsg && (
-                  <div className="mt-3 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs flex items-center gap-2 animate-fade-in">
-                    <CheckCircleIcon className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-                    <span>{teachSuccessMsg}</span>
-                  </div>
-                )}
               </div>
 
-              {/* Active Learning Teach Modal */}
-              {isTeachModalOpen && (
-                <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-                  <div className="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl border border-slate-200 space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                      <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                        🎓 Help Improve Scan Accuracy
-                      </h3>
-                      <button
-                        onClick={() => setIsTeachModalOpen(false)}
-                        className="text-slate-400 hover:text-slate-600"
-                      >
-                        <CloseIcon className="w-5 h-5" />
-                      </button>
-                    </div>
-
-                    <p className="text-xs text-slate-500">
-                      Help improve future scans by confirming what you saw in this photo.
-                    </p>
-
-                    <div className="space-y-2 text-xs">
-                      <label className="font-semibold text-slate-700">What is shown in this photo?</label>
-                      <select
-                        value={teachSelection}
-                        onChange={(e) => setTeachSelection(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-700"
-                      >
-                        <option value="stagnant_water_vector_pool">🌊 Stagnant Vector Mosquito Breeding Pool</option>
-                        <option value="open_drain_biohazard">☣️ Open Drain / Sewage Runoff Biohazard</option>
-                        <option value="particulate_smog_haze">🌫️ Particulate Smog & Inversion Haze</option>
-                        <option value="unmanaged_waste_accumulation">🗑️ Unmanaged Waste Accumulation</option>
-                        <option value="erythema_dermatitis">🔬 Clinical Erythema Dermatitis</option>
-                        <option value="arthropod_vector_reaction">🦟 Arthropod / Mosquito Bite Reaction</option>
-                        <option value="clean_environmental_baseline">✅ Clean Baseline / No Hazard</option>
-                      </select>
-                    </div>
-
-                    <div className="space-y-2 text-xs">
-                      <label className="font-semibold text-slate-700">Officer Observation Notes (Optional):</label>
-                      <input
-                        type="text"
-                        placeholder="e.g., Larvae visible in stagnant puddle near residential corner"
-                        value={teachNotes}
-                        onChange={(e) => setTeachNotes(e.target.value)}
-                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-700"
-                      />
-                    </div>
-
-                    <div className="flex gap-2 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => setIsTeachModalOpen(false)}
-                        className="flex-1 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-all"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleConfirmTeach}
-                        className="flex-1 py-2.5 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-md transition-all"
-                      >
-                        Send Feedback
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
           ) : (
             <div className="bg-white p-10 rounded-3xl border border-slate-200/80 text-center text-slate-400 space-y-3">
               <ScanIcon className="w-12 h-12 mx-auto text-slate-300" />
               <h3 className="font-bold text-slate-700">No Photo Scanned Yet</h3>
               <p className="text-xs max-w-sm mx-auto">
-                Upload or take a photo of a skin rash or an environmental hazard. GeoSick will analyze it privately and suggest safe next steps.
+                Upload or take a photo of a skin rash or an environmental hazard. The scan runs in your browser. It is experimental and is often wrong.
               </p>
             </div>
           )}
