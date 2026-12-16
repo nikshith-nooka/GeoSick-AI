@@ -15,9 +15,9 @@ import {
 } from './icons';
 import { BackButton } from './BackButton';
 import { useI18n } from './I18n';
-import { localDb } from '../services/localSqlDb';
-
-const USERS_KEY = 'geosick_users';
+import { localDb, ownerKey } from '../services/localSqlDb';
+import { hybridDb } from '../services/hybridDb';
+import { validatePasswordStrength } from '../services/securityService';
 
 interface ProfilePageProps {
   user: User;
@@ -103,21 +103,18 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         }
     };
 
-    // DISHA & GDPR Health Data Export
     const handleDownloadHealthData = () => {
         try {
             const history = JSON.parse(localStorage.getItem('geosick_activity_history') || '[]');
-            const userHistory = history.filter((item: any) => !user.phone || item.userPhone === user.phone);
+            const userHistory = history.filter((item: any) => item.userPhone === ownerKey(user));
             const waterLogs = JSON.parse(localStorage.getItem('geosick_water_logs') || '{}');
-            const tickets = localDb.getTickets().filter(t => !user.phone || t.user_phone === user.phone);
+            const tickets = localDb.getTickets().filter(t => t.user_phone === ownerKey(user));
 
             const exportBundle = {
                 export_metadata: {
-                    application: "GeoSick AI Health Platform",
-                    version: "2.4-production",
+                    application: "GeoSick",
                     export_timestamp: new Date().toISOString(),
-                    regulatory_framework: "DISHA (Digital Information Security in Healthcare Act) & GDPR Data Portability",
-                    informed_consent_verified: informedConsentTimestamp || 'Legacy Patient',
+                    informed_consent_verified: informedConsentTimestamp || 'Not recorded',
                 },
                 patient_profile: {
                     id: user.id,
@@ -146,23 +143,20 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
         }
     };
 
-    // DISHA & GDPR Right to Erasure
-    const executePurge = () => {
-        if (purgeConfirmationText.trim().toUpperCase() !== 'DELETE') {
-            alert('Please type DELETE in capital letters to confirm permanent account purge.');
+    const executePurge = async () => {
+        setIsPurging(true);
+        const deleted = await hybridDb.purgeUserData(user).catch(() => false);
+        setIsPurging(false);
+        if (!deleted) {
+            alert('Your account was not deleted. Check your connection and try again.');
             return;
         }
-        setIsPurging(true);
-        setTimeout(() => {
-            localDb.purgeUserData(user.id, user.phone);
-            setIsPurging(false);
-            setIsPurgeModalOpen(false);
-            if (onLogout) {
-                onLogout();
-            } else {
-                window.location.reload();
-            }
-        }, 500);
+        setIsPurgeModalOpen(false);
+        if (onLogout) {
+            onLogout();
+        } else {
+            window.location.reload();
+        }
     };
 
     return (
@@ -199,7 +193,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                         </div>
                         <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
                             <InfoField icon={<UserIcon className="w-5 h-5"/>} label={t('full_name')} name="name" value={formData.name} isEditing={isEditing} onChange={handleInputChange} />
-                            <InfoField icon={<AtSymbolIcon className="w-5 h-5"/>} label={t('email_address')} name="email" value={formData.email} isEditing={isEditing} onChange={handleInputChange} type="email" />
+                            <InfoField icon={<AtSymbolIcon className="w-5 h-5"/>} label={t('email_address')} name="email" value={formData.email} isEditing={false} onChange={handleInputChange} type="email" />
                             <InfoField icon={<PhoneIcon className="w-5 h-5"/>} label={t('phone_number')} value={user.phone} isEditing={false} />
                             <InfoField icon={<CalendarIcon className="w-5 h-5"/>} label={t('dob')} value={formatDate(user.date_of_birth)} isEditing={false} />
                             <InfoField icon={<GlobeIcon className="w-5 h-5"/>} label={t('place')} name="place" value={formData.place} isEditing={isEditing} onChange={handleInputChange} />
@@ -247,10 +241,6 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                     <ShieldCheckIcon className="w-5 h-5 text-emerald-600" />
                                     <h2 className="text-lg font-bold text-slate-800">Your Records & Privacy</h2>
                                 </div>
-                                <span className="text-xs px-2.5 py-1 rounded-full font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1">
-                                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                                    100% Private & Protected
-                                </span>
                             </div>
                             <p className="text-xs text-slate-500 mt-1">
                                 You own your health data. Download your records or delete your account anytime.
@@ -265,12 +255,14 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                     <p className="text-xs text-slate-600 mt-0.5">
                                         {informedConsentTimestamp 
                                             ? `Accepted on ${formatDateTime(informedConsentTimestamp)}`
-                                            : 'Terms accepted and active'}
+                                            : 'No acceptance recorded on this device'}
                                     </p>
                                 </div>
-                                <span className="text-xs px-3 py-1 rounded-full font-bold bg-blue-100 text-blue-700">
-                                    Active
-                                </span>
+                                {informedConsentTimestamp && (
+                                    <span className="text-xs px-3 py-1 rounded-full font-bold bg-blue-100 text-blue-700">
+                                        Active
+                                    </span>
+                                )}
                             </div>
 
                             {/* Data Actions */}
@@ -371,7 +363,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({
                                 disabled={purgeConfirmationText !== 'DELETE' || isPurging}
                                 className="flex-1 py-2.5 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-md shadow-rose-900/20"
                             >
-                                {isPurging ? 'Purging...' : 'Permanently Delete'}
+                                {isPurging ? 'Deleting...' : 'Permanently Delete'}
                             </button>
                         </div>
                     </div>
@@ -413,7 +405,7 @@ const ChangePasswordModal: React.FC<{ user: User, onClose: () => void }> = ({ us
     const [success, setSuccess] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
         setSuccess('');
@@ -422,36 +414,26 @@ const ChangePasswordModal: React.FC<{ user: User, onClose: () => void }> = ({ us
             setError("New passwords do not match.");
             return;
         }
-        if (newPassword.length < 8) {
-             setError("Password must be at least 8 characters long.");
+        const strength = validatePasswordStrength(newPassword);
+        if (!strength.isValid) {
+            setError(`Please choose a stronger password: ${strength.feedback.join(', ')}.`);
             return;
         }
 
         setIsLoading(true);
-        setTimeout(() => {
-            try {
-                const allUsers: any[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-                const userIndex = allUsers.findIndex(u => u.phone === user.phone);
-
-                if (userIndex === -1 || allUsers[userIndex].password !== currentPassword) {
-                    throw new Error("Your current password is not correct.");
-                }
-
-                allUsers[userIndex].password = newPassword;
-                localStorage.setItem(USERS_KEY, JSON.stringify(allUsers));
-                
-                setSuccess("Password changed successfully!");
-                setCurrentPassword('');
-                setNewPassword('');
-                setConfirmPassword('');
-                setTimeout(onClose, 1500);
-
-            } catch (err: any) {
-                setError(err.message || "An error occurred.");
-            } finally {
-                setIsLoading(false);
+        try {
+            const problem = await hybridDb.changePassword(user, currentPassword, newPassword);
+            if (problem) {
+                setError(problem);
+                return;
             }
-        }, 500);
+            setSuccess("Password changed successfully!");
+            setTimeout(onClose, 1500);
+        } catch (err: any) {
+            setError(err.message || "An error occurred.");
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     return (
