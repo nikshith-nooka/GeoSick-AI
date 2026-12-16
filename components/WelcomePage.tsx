@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import type { User, WaterLogSettings, WaterLogEntry, HealthForecast as HealthForecastData, RiskFactor, ActivityLogItem } from '../types';
 import { ScanIcon, StethoscopeIcon, DocumentChartBarIcon, SparklesIcon, ChevronRightIcon, SunIcon, WindIcon, HazardIcon, GlassWaterIcon, CpuChipIcon } from './icons';
-import { getHealthForecast } from '../services/geminiService';
+import { getHealthForecast } from '../services/aiService';
 import { HealthForecast } from './HealthForecast';
 import { useI18n } from './I18n';
 

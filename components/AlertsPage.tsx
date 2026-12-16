@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { getLiveHealthAlerts, getLocalHealthAlerts } from '../services/geminiService';
+import { getLiveHealthAlerts, getLocalHealthAlerts } from '../services/aiService';
 import type { Alert, AlertCategory } from '../types';
 import { BiohazardIcon, WindIcon, SunIcon, GlobeIcon, MapPinIcon, MegaphoneIcon, BellIcon } from './icons';
 import { AlertDetailModal } from './AlertDetailModal';

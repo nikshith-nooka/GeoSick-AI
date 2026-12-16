@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { geocodeLocation, findFacilitiesByCoordinates } from '../services/geminiService';
+import { geocodeLocation, findFacilitiesByCoordinates } from '../services/aiService';
 import { HeartPulseIcon, BuildingOfficeIcon, UserIcon, SendIcon, DirectionsIcon, MagnifyingGlassIcon, CrosshairsIcon, CheckCircleIcon, LinkIcon } from './icons';
 import { LoadingSpinner } from './LoadingSpinner';
 import type { Facility } from '../types';

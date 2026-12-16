@@ -102,7 +102,7 @@ export const AlertDetailModal: React.FC<{ alert: Alert, onClose: () => void }> =
                                     loading="lazy"
                                     allowFullScreen
                                     referrerPolicy="no-referrer-when-downgrade"
-                                    src={`https://www.google.com/maps/embed/v1/view?key=${process.env.API_KEY}&center=${alert.lat},${alert.lng}&zoom=10&maptype=satellite`}
+                                    src={`https://maps.google.com/maps?q=${alert.lat},${alert.lng}&z=10&t=k&output=embed`}
                                 ></iframe>
                             </div>
                         </div>

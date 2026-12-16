@@ -3,7 +3,7 @@ import { Header } from './Header';
 import { ImageUploader } from './ImageUploader';
 import { AnalysisReport } from './AnalysisReport';
 import { ReportSkeleton } from './ReportSkeleton';
-import { analyzeImage } from '../services/geminiService';
+import { analyzeImage } from '../services/aiService';
 import {
   runMultiModelMultiScaleInference,
   generateMultiScaleCrops,

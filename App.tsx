@@ -13,7 +13,7 @@ import { Bars3Icon, GlobeIcon, HomeIcon, ScanIcon, StethoscopeIcon } from './com
 import { FeedbackModal } from './components/FeedbackModal';
 import { I18nProvider } from './components/I18n';
 import { hybridDb as localDb } from './services/hybridDb';
-import { safeString } from './services/geminiService';
+import { safeString } from './services/aiService';
 import { EmergencyHelpline } from './components/EmergencyHelpline';
 import { OnboardingFlow } from './components/OnboardingFlow';
 import { LoadingSpinner } from './components/LoadingSpinner';

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { PrescriptionAnalysisResult, Facility } from '../types';
-import { findFacilitiesByCoordinates } from '../services/geminiService';
+import { findFacilitiesByCoordinates } from '../services/aiService';
 import { PrecautionIcon, SummaryIcon, BuildingOfficeIcon, DirectionsIcon, CrosshairsIcon, MapIcon, ChevronRightIcon } from './icons';
 import { LoadingSpinner } from './LoadingSpinner';
 import { useI18n } from './I18n';

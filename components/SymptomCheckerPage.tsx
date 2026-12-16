@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { StethoscopeIcon, SendIcon, HazardIcon, MicrophoneIcon } from './icons';
-import { analyzeSymptoms } from '../services/geminiService';
+import { analyzeSymptoms } from '../services/aiService';
 import type { SymptomAnalysisResult, ActivityLogItem } from '../types';
 import { SymptomAnalysisReport } from './SymptomAnalysisReport';
 import { SymptomReportSkeleton } from './SymptomReportSkeleton';

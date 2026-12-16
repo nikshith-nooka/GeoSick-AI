@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import type { LocationAnalysisResult, Facility } from '../types';
-import { findFacilitiesByCoordinates } from '../services/geminiService';
+import { findFacilitiesByCoordinates } from '../services/aiService';
 import { HazardIcon, DiseaseIcon, PrecautionIcon, ChevronDownIcon, SummaryIcon, MapPinIcon, BuildingOfficeIcon, DirectionsIcon, MapIcon, LinkIcon } from './icons';
 import { LoadingSpinner } from './LoadingSpinner';
 

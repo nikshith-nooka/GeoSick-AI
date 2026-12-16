@@ -1,9 +1,8 @@
 import path from 'path';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-export default defineConfig(({ mode }) => {
-    const env = loadEnv(mode, '.', '');
+export default defineConfig(() => {
     return {
       server: {
         port: 3001,
@@ -15,11 +14,7 @@ export default defineConfig(({ mode }) => {
           'Permissions-Policy': 'camera=*, geolocation=*, microphone=*'
         }
       },
-      plugins: [react()],
-      define: {
-        'process.env.API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-        'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY)
-      },
+      plugins: [react()],  // everything runs on local models: no API keys are put into the build
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '.'),

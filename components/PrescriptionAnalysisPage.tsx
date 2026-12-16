@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ImageUploader } from './ImageUploader';
 import { ReportSkeleton } from './ReportSkeleton';
-import { analyzePrescription } from '../services/geminiService';
+import { analyzePrescription } from '../services/aiService';
 import type { PrescriptionAnalysisResult, ActivityLogItem } from '../types';
 import { ClipboardListIcon, ScanIcon, CloseIcon } from './icons';
 import { PrescriptionReport } from './PrescriptionReport';

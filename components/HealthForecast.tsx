@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { getHealthForecast } from '../services/geminiService';
+import { getHealthForecast } from '../services/aiService';
 import type { HealthForecast as HealthForecastData, RiskFactor } from '../types';
 import { HealthForecastSkeleton } from './HealthForecastSkeleton';
 import { NewspaperIcon, PrecautionIcon, HazardIcon, SunIcon, WindIcon, SummaryIcon } from './icons';

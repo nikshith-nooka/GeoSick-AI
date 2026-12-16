@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
-import { getBotCommand } from '../services/geminiService';
+import { getBotCommand } from '../services/aiService';
 import type { ChatMessage, Page } from '../types';
 import { BotIcon, SendIcon, CloseIcon, ChevronDownIcon, MicrophoneIcon, SpeakerWaveIcon, SpeakerXMarkIcon, SparklesIcon } from './icons';
 import { useI18n } from './I18n';

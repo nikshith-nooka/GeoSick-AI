@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { BrainCircuitIcon, SendIcon } from './icons';
-import { analyzeMentalHealth } from '../services/geminiService';
+import { analyzeMentalHealth } from '../services/aiService';
 import type { MentalHealthResult, ActivityLogItem } from '../types';
 import { MentalHealthReport } from './MentalHealthReport';
 import { LoadingSpinner } from './LoadingSpinner';

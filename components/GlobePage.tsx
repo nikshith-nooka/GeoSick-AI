@@ -1,7 +1,7 @@
 
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import Globe from 'react-globe.gl';
-import { analyzeLocationByCoordinates, geocodeLocation, getCityHealthSnapshot } from '../services/geminiService';
+import { analyzeLocationByCoordinates, geocodeLocation, getCityHealthSnapshot } from '../services/aiService';
 import type { LocationAnalysisResult, Facility, CityHealthSnapshot } from '../types';
 import { LocationReport } from './LocationReport';
 import { CityHealthReport } from './CityHealthReport';
