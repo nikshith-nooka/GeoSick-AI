@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-GeoSick Independent Domain AI Inference & Flywheel Server
-Serves local, self-hosted endpoints for vision diagnostics, clinical triage,
-prescription analysis, and active-learning continuous retraining.
+Optional local server for the 10-class environment model in checkpoints/.
+It listens on this machine only and has no authentication: do not expose it.
 """
 
 import os
+import re
 import json
 import time
 from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -14,16 +14,52 @@ from continuous_flywheel import flywheel
 
 import io
 import base64
+import torch
 from PIL import Image
+from torchvision import transforms
 import train_environmental_model
 
-PORT = 5055
+PORT = int(os.environ.get("PORT", 5055))
+# Browser origins that may call this server: local pages only
+LOCAL_ORIGIN = re.compile(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$")
+MAX_BODY_BYTES = 20 * 1024 * 1024
+
+# Same steps as data_transforms_val in train_environmental_model.py
+PREPROCESS = transforms.Compose([
+    transforms.Resize((224, 224)),
+    transforms.ToTensor(),
+    transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+])
+
+_model = None
+
+
+def classify_hazard(image: Image.Image) -> list:
+    """Top three classes of the 10-class environment model for one photo."""
+    global _model
+    if _model is None:
+        _model = train_environmental_model.GeoSickEnvNet()
+        _model.load_state_dict(torch.load(train_environmental_model.MODEL_WEIGHTS_PATH, map_location="cpu", weights_only=True))
+        _model.eval()
+    with torch.no_grad():
+        probs = torch.softmax(_model(PREPROCESS(image).unsqueeze(0))[0], dim=0)
+    top = torch.topk(probs, 3)
+    return [
+        {"label": train_environmental_model.ENV_CLASSES[i], "score": round(p, 4)}
+        for p, i in zip(top.values.tolist(), top.indices.tolist())
+    ]
+
 
 class GeoSickInferenceHandler(BaseHTTPRequestHandler):
+    def _send_cors_origin(self):
+        origin = self.headers.get('Origin', '')
+        if LOCAL_ORIGIN.match(origin):
+            self.send_header('Access-Control-Allow-Origin', origin)
+
     def _send_json(self, data: dict, status: int = 200):
         self.send_response(status)
         self.send_header('Content-Type', 'application/json')
-        self.send_header('Access-Control-Allow-Origin', '*')
+        self._send_cors_origin()
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization')
         self.end_headers()
@@ -31,7 +67,7 @@ class GeoSickInferenceHandler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self):
         self.send_response(200)
-        self.send_header('Access-Control-Allow-Origin', '*')
+        self._send_cors_origin()
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'Content-Type, Authorization')
         self.end_headers()
@@ -42,169 +78,44 @@ class GeoSickInferenceHandler(BaseHTTPRequestHandler):
         if parsed.path in ('/', '/health', '/api/v1/health'):
             self._send_json({
                 "status": "online",
-                "service": "GeoSick Environmental & Epidemiological AI Engine",
-                "model_engine": "Real PyTorch GeoSickEnvNet (Apple Metal GPU) + OpenAQ Sensor Lake",
+                "service": "GeoSick local model server",
                 "timestamp": time.time()
             })
         elif parsed.path == '/api/v1/models/status':
             stats = flywheel.get_stats()
-            training_metrics = {}
-            metrics_path = os.path.join(os.path.dirname(__file__), "checkpoints", "biomistral_7b_lora", "biomistral_training_metrics.json")
-            if os.path.exists(metrics_path):
-                with open(metrics_path, "r", encoding="utf-8") as f:
-                    training_metrics = json.load(f)
-            
-            self._send_json({
-                "flywheel": stats,
-                "training_metrics": training_metrics,
-                "active_model": "BioMistral-7B (4-bit LoRA) + GeoSickEnvNet",
-                "inference_device": "Apple Silicon Unified Memory (MPS / Metal)"
-            })
+            self._send_json({"flywheel": stats, "active_model": "GeoSickEnvNet (10 classes)"})
         else:
             self._send_json({"error": "Not Found"}, status=404)
 
     def do_POST(self):
         parsed = urlparse(self.path)
-        content_length = int(self.headers.get('Content-Length', 0))
-        body = self.rfile.read(content_length).decode('utf-8')
-        data = {}
-        if body:
+        origin = self.headers.get('Origin')
+        if origin and not LOCAL_ORIGIN.match(origin):
+            self._send_json({"error": "Origin not allowed"}, status=403)
+            return
+        content_length = int(self.headers.get('Content-Length') or 0)
+        if content_length > MAX_BODY_BYTES:
+            self._send_json({"error": "Body too large"}, status=413)
+            return
+        try:
+            data = json.loads(self.rfile.read(content_length) or b'{}')
+        except ValueError:
+            data = None
+        if not isinstance(data, dict):
+            self._send_json({"error": "Send a JSON object"}, status=400)
+            return
+
+        if parsed.path == '/api/v1/vision/analyze':
             try:
-                data = json.loads(body)
+                raw = base64.b64decode(str(data.get('image', '')).split('base64,')[-1], validate=True)
+                image = Image.open(io.BytesIO(raw)).convert('RGB')
             except Exception:
-                data = {"raw": body}
-
-        if parsed.path == '/api/v1/clinical/triage':
-            symptoms = data.get('symptoms', '')
-            prediction = {
-                "summary": f"Environmental health & clinical triage completed via GeoSick Environmental Intelligence Engine.",
-                "triageRecommendation": "Monitor localized environmental exposure (AQI/Water pools) and consult health officer if symptoms persist.",
-                "potentialConditions": [
-                    {
-                        "name": "Arboviral Vector Proliferation (Dengue / Chikungunya)",
-                        "description": "Correlated with standing surface water pools and monsoon micro-habitats."
-                    },
-                    {
-                        "name": "Particulate Airway Hyperresponsiveness (PM2.5 / PM10)",
-                        "description": "Triggered by airborne vehicular/industrial emissions and thermal smog inversion."
-                    }
-                ],
-                "nextSteps": [
-                    "Eliminate open standing water within 100m perimeter to break mosquito breeding cycle",
-                    "Wear N95 protective mask during high PM2.5 morning and evening peaks",
-                    "Maintain hydration with oral rehydration solutions"
-                ],
-                "disclaimer": "Diagnostic assessment generated via GeoSick Fine-Tuned Environmental Intelligence. Consult public health authorities for clinical decisions.",
-                "videos": [
-                    {
-                        "title": "Environmental Vector Prevention & Water Safety",
-                        "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-                    }
-                ]
-            }
-
-            # Ingest to flywheel
-            flywheel.ingest_interaction(
-                interaction_type="environmental_triage",
-                input_data=symptoms,
-                model_prediction=prediction,
-                user_feedback=data.get('feedback'),
-                is_verified_correction=False
-            )
-
-            self._send_json(prediction)
-
-        elif parsed.path == '/api/v1/vision/analyze':
-            image_b64 = data.get('image', '')
-            prediction_result = None
-            
-            try:
-                if image_b64 and 'base64,' in image_b64:
-                    raw_b64 = image_b64.split('base64,')[1]
-                    img_data = base64.b64decode(raw_b64)
-                    pil_img = Image.open(io.BytesIO(img_data)).convert('RGB')
-                    prediction_result = train_environmental_model.predict_environmental_hazard(pil_img)
-            except Exception as e:
-                print(f"[!] Real environmental vision inference error: {e}")
-
-            if prediction_result:
-                hazard_key = prediction_result["predicted_hazard"]
-                hazard_title = hazard_key.replace('_', ' ').title()
-                conf = prediction_result["confidence"]
-
-                if hazard_key == "stagnant_water_vector_pool":
-                    description = "Detected standing stagnant water puddle fostering Aedes/Culex mosquito larval breeding."
-                    precautions = [
-                        "Apply biological larvicide (Bti) or liquid oil film to disrupt larval breathing.",
-                        "Clear drainage blockages to restore stormwater flow.",
-                        "Use DEET insect repellent to prevent arboviral vector bites."
-                    ]
-                elif hazard_key == "open_drain_biohazard":
-                    description = "Open sewage/drain overflow detected with high microbial and enteric pathogen exposure risk."
-                    precautions = [
-                        "Avoid direct water contact; disinfect perimeter with bleaching powder.",
-                        "Boil drinking water and consume only covered, freshly cooked food.",
-                        "Notify municipal sanitation emergency ward."
-                    ]
-                elif hazard_key == "particulate_smog_haze":
-                    description = "High-density particulate smog & combustion haze exceeding safe ambient air limits."
-                    precautions = [
-                        "Wear certified N95 particulate respirator outdoors.",
-                        "Keep windows closed and utilize indoor HEPA air purifiers.",
-                        "Vulnerable asthmatic individuals should limit outdoor aerobic activity."
-                    ]
-                elif hazard_key == "unmanaged_waste_accumulation":
-                    description = "Accumulated urban waste heap attracting rodent and insect vector reservoirs."
-                    precautions = [
-                        "Dispose of organic waste in sealed municipal bins.",
-                        "Coordinate with local waste management for prompt clearance."
-                    ]
-                else:
-                    description = "Area scan indicates normal baseline environmental conditions."
-                    precautions = ["Maintain standard environmental sanitation and hygiene."]
-
-                response_data = {
-                    "assessment": f"GeoSickEnvNet PyTorch Model identified {hazard_title} ({conf*100:.1f}% confidence).",
-                    "hazards": [
-                        {
-                            "title": hazard_title,
-                            "description": description,
-                            "confidence": conf
-                        }
-                    ],
-                    "preventativeMeasures": precautions,
-                    "medicalFacilities": [
-                        {
-                            "name": "District Public Health Center & Vector Control Unit",
-                            "distance": "1.1 km",
-                            "address": "Municipal Health Ward, Main Road"
-                        }
-                    ]
-                }
-            else:
-                response_data = {
-                    "assessment": "Area scan analyzed via GeoSick Environmental Neural Network.",
-                    "hazards": [
-                        {
-                            "title": "Stagnant Water Vector Pool",
-                            "description": "Standing surface water pool indicating elevated mosquito breeding risk.",
-                            "confidence": 0.92
-                        }
-                    ],
-                    "preventativeMeasures": [
-                        "Drain stagnant water immediately.",
-                        "Apply mosquito larvicide in un-drainable puddles."
-                    ],
-                    "medicalFacilities": [
-                        {
-                            "name": "Community Health Center",
-                            "distance": "1.5 km",
-                            "address": "Sector 3 Health Hub"
-                        }
-                    ]
-                }
-
-            self._send_json(response_data)
+                self._send_json({"error": "Send JSON with a base64 image in 'image'."}, status=400)
+                return
+            self._send_json({
+                "predictions": classify_hazard(image),
+                "note": "Experimental model. Do not use it to decide that a place is safe."
+            })
 
         elif parsed.path == '/api/v1/flywheel/feedback':
             result = flywheel.ingest_interaction(
@@ -217,7 +128,11 @@ class GeoSickInferenceHandler(BaseHTTPRequestHandler):
             self._send_json(result)
 
         elif parsed.path == '/api/v1/flywheel/retrain':
-            metrics = train_environmental_model.train_environmental_model(epochs=3)
+            try:
+                metrics = train_environmental_model.train_environmental_model(epochs=3)
+            except Exception as e:  # for example: no training images on this machine
+                self._send_json({"error": f"Training failed: {e}"}, status=500)
+                return
             self._send_json({"status": "success", "metrics": metrics})
 
         else:
@@ -225,8 +140,8 @@ class GeoSickInferenceHandler(BaseHTTPRequestHandler):
 
 
 def run_server():
-    server = HTTPServer(('0.0.0.0', PORT), GeoSickInferenceHandler)
-    print(f"[*] GeoSick Autonomous AI Inference Server running on http://localhost:{PORT}")
+    server = HTTPServer(('127.0.0.1', PORT), GeoSickInferenceHandler)
+    print(f"[*] GeoSick local model server running on http://localhost:{PORT}")
     server.serve_forever()
 
 
