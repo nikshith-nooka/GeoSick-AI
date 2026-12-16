@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { User, FeedbackItem } from '../types';
 import { CloseIcon, SendIcon } from './icons';
+import { ownerKey } from '../services/localSqlDb';
 
 interface FeedbackModalProps {
   user: User;
@@ -47,7 +48,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ user, onClose }) =
                 const newFeedback: FeedbackItem = {
                     id: new Date().toISOString(),
                     timestamp: Date.now(),
-                    userPhone: user.phone,
+                    userPhone: ownerKey(user),
                     rating,
                     comment,
                 };
