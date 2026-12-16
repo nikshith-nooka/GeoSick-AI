@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { SymptomAnalysisResult } from '../types';
 import { SummaryIcon, HazardIcon, ShieldCheckIcon, DiseaseIcon, SpeakerWaveIcon, SpeakerXMarkIcon, LinkIcon } from './icons';
-import { LowConfidenceAlert } from './LowConfidenceAlert';
 
 interface SymptomAnalysisReportProps {
   result: SymptomAnalysisResult;
@@ -44,10 +43,6 @@ export const SymptomAnalysisReport: React.FC<SymptomAnalysisReportProps> = ({ re
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [isVoiceAvailable, setIsVoiceAvailable] = useState(true);
-
-  const confidence = result.confidenceScore || 0.86;
-  const isLowConfidence = result.lowConfidenceWarning || confidence < 0.70;
-  const confidencePercent = Math.round(confidence * 100);
 
   // CRITICAL FIX: Ensure these are always arrays to prevent ".map of undefined" crash
   const potentialConditions = result?.potentialConditions || [];
@@ -127,10 +122,8 @@ export const SymptomAnalysisReport: React.FC<SymptomAnalysisReportProps> = ({ re
         <div className="p-4 sm:p-6 border-b border-slate-200/80 flex justify-between items-center">
             <div className="flex items-center gap-3">
                 <h2 className="text-xl font-bold text-slate-800">Symptom Check Summary</h2>
-                <span className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
-                    confidence >= 0.8 ? 'bg-emerald-50 text-emerald-700 border-emerald-300' : 'bg-amber-50 text-amber-700 border-amber-300'
-                }`}>
-                    Match Score: {confidencePercent}%
+                <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-amber-50 text-amber-700 border-amber-300">
+                    Keyword check, not a diagnosis
                 </span>
             </div>
             <button
@@ -144,12 +137,6 @@ export const SymptomAnalysisReport: React.FC<SymptomAnalysisReportProps> = ({ re
             </button>
         </div>
         <div className="p-4 sm:p-6 space-y-6">
-            {isLowConfidence && (
-                <LowConfidenceAlert 
-                    confidenceScore={confidence}
-                    reason="These symptoms can have multiple causes. A doctor can provide the most accurate assessment."
-                />
-            )}
             {/* Critical Red-Flag Emergency Override Banner */}
             {result.redFlagEmergency?.isEmergency && (
                 <div className="bg-red-600 text-white rounded-2xl p-5 shadow-lg border-2 border-red-400 animate-pulse space-y-4">
