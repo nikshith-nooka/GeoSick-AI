@@ -12,20 +12,6 @@ import { BackButton } from './BackButton';
 import { useI18n } from './I18n';
 import RotatingGlobe from './RotatingGlobe';
 
-// Authentic OpenAQ Telemetry Monitoring Stations
-const OPENAQ_GLOBE_STATIONS = [
-    { city: "Hyderabad", lat: 17.3850, lng: 78.4867, aqi: 101, pm25: 48.5, vector: "Dengue/Chikungunya" },
-    { city: "Mumbai", lat: 19.0760, lng: 72.8777, aqi: 131, pm25: 62.4, vector: "Leptospirosis/Malaria" },
-    { city: "Delhi NCR", lat: 28.6139, lng: 77.2090, aqi: 394, pm25: 188.0, vector: "Post-Monsoon Dengue" },
-    { city: "Bengaluru", lat: 12.9716, lng: 77.5946, aqi: 59, pm25: 28.2, vector: "Seasonal Pollen" },
-    { city: "London", lat: 51.5074, lng: -0.1278, aqi: 26, pm25: 12.4, vector: "Cold-Damp Asthma" },
-    { city: "Tokyo", lat: 35.6762, lng: 139.6503, aqi: 31, pm25: 14.8, vector: "Low Vector" },
-    { city: "Dubai", lat: 25.2048, lng: 55.2708, aqi: 113, pm25: 54.0, vector: "Thermal Dehydration" },
-    { city: "New York", lat: 40.7128, lng: -74.0060, aqi: 34, pm25: 16.2, vector: "West Nile Surveillance" },
-    { city: "Singapore", lat: 1.3521, lng: 103.8198, aqi: 47, pm25: 22.5, vector: "Year-Round Aedes" },
-    { city: "Sydney", lat: -33.8688, lng: 151.2093, aqi: 22, pm25: 10.5, vector: "Ross River Monitoring" }
-];
-
 // Helper to prevent React Error #31 (objects as children)
 const safeText = (val: any): string => {
     if (typeof val === 'string') return val;
@@ -116,7 +102,7 @@ export const GlobePage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       setLocationAnalysis({ result: analysis, imageUrl: imageUrl });
       setPanelTitle(safeText(analysis.locationName));
     } catch (err) {
-      setError('Failed to analyze. Model busy.');
+      setError('Could not load guidance for this place.');
     } finally {
       setIsLoading(false);
     }
@@ -129,12 +115,12 @@ export const GlobePage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     }
     setClickedCoords({ lat: city.lat, lng: city.lng });
     setAnalysisType('city');
-    openPanel(`Health Snapshot: ${city.name}`);
+    openPanel(`Health topics: ${city.name}`);
     try {
         const snapshot = await getCityHealthSnapshot(city.name, city.country, language);
         setCitySnapshot(snapshot);
     } catch (err) {
-        setError('Failed to generate snapshot.');
+        setError('Could not load this city.');
     } finally {
         setIsLoading(false);
     }
@@ -153,7 +139,7 @@ export const GlobePage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         const { lat, lng, foundLocationName } = await geocodeLocation(searchQuery);
         startLocationAnalysis(lat, lng, foundLocationName);
     } catch (err) {
-        setSearchError("Location not found.");
+        setSearchError("This place is not in the built-in list of major cities. Click the globe instead.");
     } finally {
         setIsSearching(false);
     }
@@ -198,17 +184,13 @@ export const GlobePage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             atmosphereColor="lightblue"
             atmosphereAltitude={0.25}
             onGlobeReady={() => setIsGlobeReady(true)}
-            ringsData={OPENAQ_GLOBE_STATIONS.map(s => ({
-                lat: s.lat,
-                lng: s.lng,
-                maxR: s.aqi > 150 ? 5.5 : s.aqi > 80 ? 4.0 : 2.5,
-                propagationSpeed: (s.aqi > 150 ? 3.0 : 1.5),
+            ringsData={majorCities.map(c => ({
+                lat: c.lat,
+                lng: c.lng,
+                maxR: 2.5,
+                propagationSpeed: 1.5,
                 repeatPeriod: 1200,
-                color: (t: number) => s.aqi > 150 
-                    ? `rgba(239, 68, 68, ${Math.sqrt(1 - t)})` 
-                    : s.aqi > 80 
-                    ? `rgba(245, 158, 11, ${Math.sqrt(1 - t)})` 
-                    : `rgba(34, 197, 94, ${Math.sqrt(1 - t)})`
+                color: (t: number) => `rgba(56, 189, 248, ${Math.sqrt(1 - t)})` // marks a city, not a risk level
             }))}
             pointsData={facilityPoints}
             pointLat="lat"
@@ -241,11 +223,12 @@ export const GlobePage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search a location..."
+              placeholder="Search a major city..."
+              aria-label="Search a major city"
               className="w-full pl-4 pr-12 py-3 bg-white/80 backdrop-blur-md border border-slate-300/50 rounded-full shadow-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-400"
               disabled={isSearching}
             />
-            <button type="submit" className="absolute top-1/2 right-2 -translate-y-1/2 p-2 bg-blue-500 text-white rounded-full hover:bg-blue-600">
+            <button type="submit" aria-label="Search" className="absolute top-1/2 right-2 -translate-y-1/2 p-2 bg-blue-500 text-white rounded-full hover:bg-blue-600">
               {isSearching ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <MagnifyingGlassIcon className="w-5 h-5" />}
             </button>
           </form>
@@ -273,7 +256,7 @@ export const GlobePage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             {isLoading && (
                 <div className="flex flex-col items-center justify-center h-64 p-8 text-center">
                     <LoadingSpinner />
-                    <p className="mt-4 text-slate-600 font-semibold text-sm">{analysisType === 'city' ? 'Generating Health Snapshot...' : 'Analyzing Location forensic data...'}</p>
+                    <p className="mt-4 text-slate-600 font-semibold text-sm">{analysisType === 'city' ? 'Loading health topics...' : 'Looking up this place...'}</p>
                 </div>
             )}
             {error && <div className="bg-red-50 border border-red-200 text-red-700 p-4 m-4 rounded-xl text-sm">{error}</div>}
@@ -289,9 +272,9 @@ export const GlobePage: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </div>
       </div>
 
-      <div className={`absolute bottom-20 left-1/2 -translate-x-1/2 transition-opacity duration-500 z-10 ${isPanelOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
+      <div className={`absolute bottom-72 md:bottom-20 left-1/2 -translate-x-1/2 w-max max-w-[90vw] text-center transition-opacity duration-500 z-10 ${isPanelOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}>
           <div className="bg-white/80 backdrop-blur-md py-2 px-4 rounded-full shadow-lg">
-              <p className="text-sm text-slate-700 font-medium">Click on the globe or a city to begin analysis.</p>
+              <p className="text-sm text-slate-700 font-medium">Click the globe or a city for general health guidance.</p>
           </div>
       </div>
     </div>
