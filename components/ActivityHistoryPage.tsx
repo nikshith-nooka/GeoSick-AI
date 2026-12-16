@@ -18,8 +18,12 @@ interface ActivityHistoryPageProps {
 const ReportModal: React.FC<{ item: ActivityLogItem, onClose: () => void }> = ({ item, onClose }) => {
     const renderReport = () => {
         switch(item.type) {
-            case 'image-analysis':
-                return <AnalysisReport result={item.data as AnalysisResult} imageUrl={null} />;
+            case 'image-analysis': {
+                const report = item.data?.gemini || item.data; // older entries wrap the report
+                return report?.hazards
+                    ? <AnalysisReport result={report as AnalysisResult} imageUrl={null} />
+                    : <p>This entry has no scan report.</p>;
+            }
             case 'prescription-analysis':
                 // Note: The original image isn't saved, so we pass an empty string or placeholder.
                 // The report component is designed to handle this.
