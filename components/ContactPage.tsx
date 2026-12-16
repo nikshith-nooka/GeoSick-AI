@@ -67,21 +67,22 @@ const AccordionItem: React.FC<{ title: string; children: React.ReactNode; }> = (
     );
 };
 
-const ContactCard = ({ icon, title, email }: { icon: React.ReactNode, title: string, email: string }) => (
+const ISSUES_URL = 'https://github.com/nikshith-nooka/GeoSick-AI/issues';
+
+const ContactCard = ({ icon, title, href, text }: { icon: React.ReactNode, title: string, href: string, text: string }) => (
     <div className="flex items-start gap-4 bg-white/60 backdrop-blur-xl rounded-lg p-4 shadow-lg border border-slate-200/50">
         <div className="flex-shrink-0 w-12 h-12 bg-blue-100 text-blue-500 rounded-lg flex items-center justify-center">
             {icon}
         </div>
         <div>
             <h3 className="text-lg font-semibold text-slate-800">{title}</h3>
-            <a href={`mailto:${email}`} className="text-blue-600 font-medium hover:underline">{email}</a>
+            <a href={href} target="_blank" rel="noopener noreferrer" className="text-blue-600 font-medium hover:underline">{text}</a>
         </div>
     </div>
 );
 
 export const ContactPage: React.FC<ContactPageProps> = ({ onBack }) => {
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
   const [message, setMessage] = useState('');
   const [status, setStatus] = useState<FormStatus>('idle');
 
@@ -89,19 +90,17 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onBack }) => {
     e.preventDefault();
     if (status !== 'idle') return;
     
-    setStatus('sending');
-    // Simulate API call
-    setTimeout(() => {
-      console.log('Form submitted:', { name, email, message });
-      setStatus('sent');
-    }, 1500);
+    // No server receives this form: it opens a prefilled GitHub issue for the user to review and submit
+    const params = new URLSearchParams({ title: `Message from ${name}`, body: message });
+    window.open(`${ISSUES_URL}/new?${params}`, '_blank', 'noopener');
+    setStatus('sent');
   };
   
   const faqs = [
     { q: "Is GeoSick a replacement for a doctor?", a: "Absolutely not. GeoSick is an informational tool designed to provide insights into environmental health risks and potential conditions. It is not a substitute for professional medical advice, diagnosis, or treatment. Always consult a qualified healthcare provider with any health concerns." },
-    { q: "How does the AI analysis work?", a: "Our platform uses Google's advanced Gemini AI models. We provide the AI with data (like geographic coordinates or an image) and a carefully crafted prompt. The AI then analyzes this information to identify patterns, hazards, and potential health correlations based on its vast training data." },
-    { q: "Is my data private and secure?", a: "For this demonstration version, all user data, including login information and activity history, is stored locally in your browser's localStorage. No personal data is sent to or stored on our servers, ensuring your privacy. A production version would use a secure, dedicated authentication service." },
-    { q: "Who is GeoSick for?", a: "GeoSick is designed for everyone. Individuals can use it for personal health awareness, communities can monitor local environmental conditions, and public health organizations can leverage it for large-scale risk assessment and proactive planning." }
+    { q: "How does the AI analysis work?", a: "Photo scans use two small image models that run in your browser. The symptom checker, chatbot and mood check use fixed keyword rules; the mood check can also use a small sentiment model. There is no large language model and no cloud AI. The image models are experimental and often wrong." },
+    { q: "Is my data private and secure?", a: "Accounts and history are stored in your browser unless the site owner has set up Supabase, in which case your account details are stored there. See the privacy page for what leaves your device." },
+    { q: "Who is GeoSick for?", a: "GeoSick is for anyone who is curious. It is a student project for general health awareness. It is not built for clinics or public health decisions." }
   ];
 
   return (
@@ -122,13 +121,11 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onBack }) => {
                                 Connect With Us
                             </h1>
                             <p className="mt-4 text-lg text-slate-700">
-                                Have a question or proposal? Reach out and our team will get back to you.
+                                Have a question or proposal? Open a GitHub issue. Issues are public, so do not share health details.
                             </p>
                         </div>
                         <div className="space-y-4">
-                            <ContactCard icon={<MailIcon className="w-6 h-6" />} title="General Inquiries" email="support@geosick.com" />
-                            <ContactCard icon={<BriefcaseIcon className="w-6 h-6" />} title="Partnerships" email="partners@geosick.com" />
-                            <ContactCard icon={<MegaphoneIcon className="w-6 h-6" />} title="Media & Press" email="press@geosick.com" />
+                            <ContactCard icon={<MailIcon className="w-6 h-6" />} title="Questions and Bugs" href={ISSUES_URL} text="GitHub issues" />
                         </div>
 
                         {/* FAQ Section */}
@@ -152,14 +149,14 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onBack }) => {
                                 <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mb-4">
                                     <CheckCircleIcon className="w-10 h-10 text-green-500" />
                                 </div>
-                                <h2 className="text-3xl font-bold text-slate-800">Message Sent!</h2>
+                                <h2 className="text-3xl font-bold text-slate-800">Almost Done</h2>
                                 <p className="mt-2 text-slate-600">
-                                    Thank you for reaching out. We've received your message and will get back to you shortly.
+                                    A GitHub page opened in a new tab with your message. Review it there and submit it to send.
                                 </p>
                             </div>
                         ) : (
                             <form onSubmit={handleSubmit} className="space-y-8">
-                                <h2 className="text-3xl font-bold text-slate-800 mb-6">Send a Direct Message</h2>
+                                <h2 className="text-3xl font-bold text-slate-800 mb-6">Write a Message</h2>
                                 <FloatingLabelInput 
                                     id="name"
                                     type="text"
@@ -168,15 +165,6 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onBack }) => {
                                     required
                                     disabled={status !== 'idle'}
                                     label="Full Name"
-                                />
-                                <FloatingLabelInput 
-                                    id="email"
-                                    type="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    required
-                                    disabled={status !== 'idle'}
-                                    label="Email Address"
                                 />
                                  <FloatingLabelTextarea
                                     id="message"
@@ -192,7 +180,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ onBack }) => {
                                   className="w-full mt-4 bg-blue-500 hover:bg-blue-600 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-bold py-3 px-4 rounded-lg transition-all duration-300 flex items-center justify-center shadow-lg hover:shadow-xl transform hover:scale-105"
                                 >
                                   <SendIcon className="w-5 h-5 mr-2" />
-                                  {status === 'idle' ? 'Send Message' : 'Sending...'}
+                                  Continue on GitHub
                                 </button>
                             </form>
                         )}
