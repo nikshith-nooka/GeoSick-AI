@@ -62,10 +62,10 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
             </p>
             <div className="p-4 rounded-2xl bg-slate-800/80 border border-slate-700 text-xs text-slate-300 space-y-1.5">
               <div className="flex items-center gap-2 font-semibold text-emerald-400">
-                <span>🔒 Works Offline Anywhere:</span>
+                <span>🔒 Works Offline After the First Visit:</span>
               </div>
               <p className="leading-relaxed">
-                You can check symptoms and scan photos anytime on your device, even when you have no internet connection.
+                The symptom checker works without internet. Photo scans do too, once you have run one scan online. Maps and hospital search need internet.
               </p>
             </div>
           </div>
@@ -86,7 +86,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 <span className="text-xl mb-1 block">📸</span>
                 <span className="text-xs font-bold text-white block">Photo Checker</span>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  Take a picture of a rash, skin spot, or medicine to get instant guidance.
+                  Try an experimental scan of skin or surroundings. It is often wrong.
                 </p>
               </div>
 
@@ -102,15 +102,15 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 <span className="text-xl mb-1 block">🌍</span>
                 <span className="text-xs font-bold text-white block">Local Health Map</span>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  See dengue alerts, air cleanliness, and safe water areas near your home.
+                  See general health guidance for a place and find nearby hospitals.
                 </p>
               </div>
 
               <div className="p-3.5 rounded-2xl bg-slate-800/70 border border-slate-700">
                 <span className="text-xl mb-1 block">🚰</span>
-                <span className="text-xs font-bold text-white block">Fix Neighborhood Issues</span>
+                <span className="text-xs font-bold text-white block">Log Neighborhood Issues</span>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  Report dirty water or garbage in your area so city teams can clean it up.
+                  Keep a record of dirty water or garbage that you can print and report.
                 </p>
               </div>
             </div>
@@ -134,7 +134,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
               <li className="flex items-start gap-2.5">
                 <span className="text-emerald-400 mt-0.5 font-bold">✓</span>
                 <span>
-                  <strong>Stays on Your Device:</strong> Your photos and private symptom checks are processed safely on your phone or computer.
+                  <strong>Stays on Your Device:</strong> Your photos and symptom checks are processed and stored in this browser.
                 </span>
               </li>
               <li className="flex items-start gap-2.5">
