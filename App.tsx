@@ -13,6 +13,7 @@ import { Bars3Icon, GlobeIcon, HomeIcon, ScanIcon, StethoscopeIcon } from './com
 import { FeedbackModal } from './components/FeedbackModal';
 import { I18nProvider } from './components/I18n';
 import { hybridDb as localDb } from './services/hybridDb';
+import { ownerKey } from './services/localSqlDb';
 import { safeString } from './services/aiService';
 import { EmergencyHelpline } from './components/EmergencyHelpline';
 import { OnboardingFlow } from './components/OnboardingFlow';
@@ -98,7 +99,7 @@ function AppContent() {
           ...item,
           id: new Date().toISOString() + Math.random(),
           timestamp: Date.now(),
-          userPhone: user.phone || '',
+          userPhone: ownerKey(user),
       };
 
       setActivityHistory(prevHistory => {
@@ -118,7 +119,7 @@ function AppContent() {
     if (!user?.id) return false;
     
     try {
-        const success = localDb.updateProfile(user.id, updatedDetails);
+        const success = await localDb.updateProfile(user.id, updatedDetails);
         if (success) {
             const freshUser = localDb.getUserById(user.id);
             if (freshUser) setUser(freshUser);
@@ -138,6 +139,8 @@ function AppContent() {
   };
   
   const handleLogout = async () => {
+      // Reload from storage: a deleted account has had its entries removed there
+      setActivityHistory(JSON.parse(localStorage.getItem(ACTIVITY_HISTORY_KEY) || '[]'));
       localDb.signOut();
       setUser(null);
       navigateTo('home');
@@ -213,7 +216,7 @@ function AppContent() {
             case 'health-briefing': 
                  return <HealthForecast onBack={() => navigateTo('welcome')} />;
             case 'activity-history':
-                 return <ActivityHistoryPage history={activityHistory} onBack={() => navigateTo('welcome')} />;
+                 return <ActivityHistoryPage history={activityHistory.filter(item => item.userPhone === ownerKey(user))} onBack={() => navigateTo('welcome')} />;
             case 'profile':
                 return <ProfilePage 
                     user={user} 
