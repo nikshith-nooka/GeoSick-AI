@@ -62,7 +62,7 @@ export const HealthForecast: React.FC<HealthForecastProps> = ({ onBack }) => {
                     setStatus('success');
                 } catch (err) {
                     console.error(err);
-                    setError("Failed to generate your health briefing. The AI model might be busy. Please try again later.");
+                    setError("Failed to generate your health briefing. Please try again later.");
                     setStatus('error');
                 }
             },
@@ -136,7 +136,7 @@ export const HealthForecast: React.FC<HealthForecastProps> = ({ onBack }) => {
                                 <NewspaperIcon className="w-7 h-7 text-purple-600" />
                             </div>
                             <div>
-                                <h1 className="text-2xl font-bold text-slate-800">Your Daily Health Briefing</h1>
+                                <h1 className="text-2xl font-bold text-slate-800">General Health Briefing</h1>
                                 <p className="text-slate-500">{forecast.locationName}</p>
                             </div>
                         </div>
@@ -154,7 +154,7 @@ export const HealthForecast: React.FC<HealthForecastProps> = ({ onBack }) => {
 
                         {/* Key Risk Factors */}
                         <div>
-                            <h2 className="text-lg font-bold text-slate-800 mb-3">Today's Key Risk Factors</h2>
+                            <h2 className="text-lg font-bold text-slate-800 mb-3">Common Risk Factors</h2>
                             <div className="space-y-3">
                                 {riskFactors.length > 0 ? riskFactors.map(factor => (
                                     <div key={factor.name} className="flex items-start gap-4 p-4 bg-slate-50/70 rounded-lg border border-slate-200/80">
@@ -169,7 +169,7 @@ export const HealthForecast: React.FC<HealthForecastProps> = ({ onBack }) => {
                                             <p className="text-sm text-slate-500">{factor.description}</p>
                                         </div>
                                     </div>
-                                )) : <p className="text-sm text-slate-500 italic">No specific risk factors identified for today.</p>}
+                                )) : <p className="text-sm text-slate-500 italic">No risk factors listed.</p>}
                             </div>
                         </div>
 
