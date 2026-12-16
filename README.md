@@ -4,9 +4,9 @@
 
 # GeoSick AI
 
-### Environmental Health Intelligence — Private, Offline-First, On-Device
+### Environmental health guidance that runs in your browser
 
-Turning environmental signals and personal symptoms into clear, actionable health guidance, with the AI running directly in the browser.
+A hackathon project. It combines symptom guidance, a mood check, an experimental photo scan and a 3D globe.
 
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
@@ -14,28 +14,35 @@ Turning environmental signals and personal symptoms into clear, actionable healt
 ![ONNX Runtime Web](https://img.shields.io/badge/ONNX_Runtime-Web-005CED?logo=onnx&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-Training-EE4C2C?logo=pytorch&logoColor=white)
 ![Supabase](https://img.shields.io/badge/Supabase-Optional-3ECF8E?logo=supabase&logoColor=white)
-![PWA](https://img.shields.io/badge/PWA-Offline_Ready-5A0FC8?logo=pwa&logoColor=white)
+![PWA](https://img.shields.io/badge/PWA-Offline_after_first_visit-5A0FC8?logo=pwa&logoColor=white)
 
-[**Live Demo**](https://geo-ai-sick.netlify.app/) · [**Demo Video**](https://drive.google.com/file/d/148WkEs5q4xNxiGtGiPqv5eBKiaxINeaY/view?usp=sharing) · [**Pitch Video**](https://drive.google.com/file/d/1diBm7q2Tng0WmBi7MyqA4i59zLHtFKEr/view?usp=sharing) · [**Slide Deck**](https://docs.google.com/presentation/d/1awHopDbwPQem9vXrC6NDtS9IPT9znbVL/edit?usp=sharing&ouid=110699750221044459184&rtpof=true&sd=true)
+[**Older Demo Build**](https://geo-ai-sick.netlify.app/) · [**Demo Video**](https://drive.google.com/file/d/148WkEs5q4xNxiGtGiPqv5eBKiaxINeaY/view?usp=sharing) · [**Pitch Video**](https://drive.google.com/file/d/1diBm7q2Tng0WmBi7MyqA4i59zLHtFKEr/view?usp=sharing) · [**Slide Deck**](https://docs.google.com/presentation/d/1awHopDbwPQem9vXrC6NDtS9IPT9znbVL/edit?usp=sharing&ouid=110699750221044459184&rtpof=true&sd=true)
 
 </div>
 
 ---
 
+> **The photo scan is experimental and usually wrong.** The two image models scored 7.0% and 17.3% in their recorded tests. Do not use them to judge your health or to decide that a place is safe. See [AI Models](#ai-models).
+
+> The linked demo is an older build. It does not have the fixes in this repository. The app at `geosick.nikshith.cv` comes from a different repository.
+
 ## Table of Contents
 
 - [Overview](#overview)
-- [The Problem](#the-problem)
-- [Our Approach](#our-approach)
 - [Features](#features)
 - [System Architecture](#system-architecture)
 - [AI Models](#ai-models)
 - [Tech Stack](#tech-stack)
 - [Getting Started](#getting-started)
 - [Configuration](#configuration)
+- [Database](#database)
+- [Testing](#testing)
+- [Local Python Server](#local-python-server)
 - [Training Pipeline](#training-pipeline)
 - [Project Structure](#project-structure)
+- [Deployment](#deployment)
 - [Privacy & Security](#privacy--security)
+- [Limitations](#limitations)
 - [Roadmap](#roadmap)
 - [Medical Disclaimer](#medical-disclaimer)
 
@@ -43,123 +50,81 @@ Turning environmental signals and personal symptoms into clear, actionable healt
 
 ## Overview
 
-**GeoSick AI** is a health intelligence platform that connects a person's surroundings to their wellbeing. Users can photograph an area to spot hazards, describe their symptoms, read a prescription, check in on their mental health, and explore health risks on a 3D globe.
+**GeoSick AI** connects a person's surroundings to their health. Standing water, open drains, smoke and waste can all make people ill, and it is not always easy to find clear advice about them.
 
-Most health AI apps send images and symptoms to a cloud API. GeoSick runs its neural networks **inside the browser** using ONNX Runtime Web and Transformers.js. Sensitive health data stays on the device, the app works without a network connection, and **no paid AI API key is needed**.
+Users can describe symptoms, do a short mood check, try a photo scan, keep their own medicine notes and explore a 3D globe. The app needs no paid AI service and no API key. Photos, symptom text and mood answers are processed in the browser.
 
-## The Problem
-
-- **Environmental triggers go unnoticed.** Stagnant water, open drains, smog and biological waste drive vector-borne, water-borne and respiratory illness, yet most people can't judge the risk they pose.
-- **Care is hard to reach.** Delayed triage leads to preventable complications, especially in areas with few doctors or poor connectivity.
-- **Health data is sensitive.** Uploading symptom descriptions and medical photos to third-party clouds creates privacy and compliance risks.
-
-## Our Approach
-
-| Principle | How GeoSick delivers it |
-| :--- | :--- |
-| **On-device AI** | Quantized ONNX vision models and transformer NLP models run in WebAssembly/WebGPU on the user's own hardware. |
-| **Offline-first** | A service worker, IndexedDB model cache and a local SQL engine keep the app working with no connection. |
-| **Hybrid persistence** | Data is stored locally and synced to Supabase PostgreSQL when it is configured and the device is online. |
-| **Continuous improvement** | An active-learning loop collects low-confidence predictions to feed back into retraining. |
-| **Safety by design** | Confidence thresholds, low-confidence warnings, disclaimers and emergency helplines are built into every analysis flow. |
+Most of the advice comes from fixed rules written by the developer. No clinician has reviewed it.
 
 ---
 
 ## Features
 
-### 🌍 Geospatial Health Intelligence
-- **Interactive 3D Globe:** explore global health conditions on a high-fidelity globe built with `react-globe.gl` and `three.js`.
-- **Location Reports:** generate a biome-aware hazard analysis for any coordinate, using a combined online and offline reverse geocoder.
-- **Explore India:** regional reports focused on India, with a detailed state and city gazetteer.
-- **HealthCast:** daily, location-based health forecasts covering air quality, UV and pollen.
-- **Live Health Alerts:** a feed of active public-health threats with drill-down detail.
-- **Facility Finder:** find nearby medical facilities, with optional live OpenStreetMap Overpass queries.
+### AI and health tools
 
-### 🧠 AI Analysis Suite
-- **📸 Area Scan:** classify environmental hazards from a photo using **GeoSick-EnvNet** (65 classes). A built-in quality check rejects photos that are too dark, overexposed or blurry before inference.
-- **🩺 Symptom Checker:** triage guidance, possible conditions and educational resources, using semantic matching of symptoms against clinical guidance.
-- **🔬 Clinical Vision:** screen visible conditions from a photo using **GeoSick-ClinicalNet** (200 classes).
-- **📜 Prescription Reader:** extract medicines, dosages and precautions from a prescription image.
-- **💬 Mental Wellness Check-in:** compassionate, sentiment-aware emotional check-ins with escalation to helplines.
+- **Symptom Checker:** matches words in the text to fixed guidance. Emergency wording, such as crushing chest pain, shows an urgent alert with the numbers 108 and 112.
+- **Mood Check:** uses a small language model plus keyword rules. Self-harm wording shows the Tele-MANAS (14416) and Vandrevala Foundation helplines.
+- **Photo Scan:** runs two image models on one photo. Below the confidence setting (60% by default) the result is "Inconclusive". Photos that are too dark, too bright or too flat are rejected. Blur is not checked.
+- **Prescription Notes:** the user types in medicines from a prescription and confirms them. The app cannot read the photo.
+- **Chat helper:** opens tools and answers a few fixed topics. It is not a language model. Emergency and self-harm messages get helpline numbers.
 
-### 🏛️ Civic & Operations
-- **Municipal Tickets:** turn detected hazards into trackable civic incident reports.
-- **PDF Audit Export:** produce print-ready environmental health and incident audit reports.
-- **AI Flywheel Dashboard:** monitor model performance, low-confidence samples and the active-learning retraining loop.
-- **Admin Dashboard:** platform oversight for administrators.
+### Places
 
-### 👤 Personal Health
-- **Schedule Checkup:** connects the user to appointment booking.
-- **💧 Water Log:** track hydration with browser reminders.
-- **Activity History:** a secure, searchable log of every analysis.
-- **Onboarding, consent and profile:** a guided first-run flow with explicit data-consent capture.
-- **Multilingual UI:** a built-in i18n layer with a language selector.
-- **Installable PWA:** install to the home screen and run standalone.
+- **3D Globe:** shows general health guidance for a point or a major city.
+- **Nearby facilities:** lists hospitals, clinics and pharmacies within 6 km from OpenStreetMap.
+- **Health forecast and advisories:** general seasonal guidance built into the app. These are not live data.
+
+### Personal and local records
+
+- **Accounts:** stored in the browser, or in Supabase when it is configured. Users must be 18 or older.
+- **Activity History:** past checks, kept per user in the browser.
+- **Water Log:** tracks water intake, with browser reminders while the app is open.
+- **Local Issue Log:** saves an issue from a photo scan. Nothing is sent to a city or authority.
+- **Print export:** opens a print view of a scan or issue, which can be saved as a PDF.
+- **Image Models page:** shows recorded accuracy and can save both models for offline use.
+- **Admin page:** lists accounts. It needs a Supabase account with `is_admin` set.
+- **Languages:** English, Hindi and Telugu for the main labels. Many longer texts are English only.
 
 ---
 
 ## System Architecture
 
-```mermaid
-flowchart LR
-    subgraph Browser["Browser / Device"]
-        UI["React 19 UI"]
-        SEC["Security Service<br/>sanitize · rate-limit · sessions"]
-        AI["Offline AI Engine"]
-        ORT["ONNX Runtime Web<br/>EnvNet · ClinicalNet"]
-        TJS["Transformers.js<br/>DistilBERT · MiniLM"]
-        IDB[("IndexedDB<br/>model cache")]
-        LDB[("Local SQL Engine")]
-        SW["Service Worker"]
-    end
+![Architecture diagram. The React interface, guidance engine, model runtime, IndexedDB, account layer and localStorage run in the browser. Map services, a static file host and Hugging Face are outside it. Supabase and the Python server are optional.](docs/architecture.svg)
 
-    subgraph Optional["Optional Services"]
-        SUPA[("Supabase<br/>PostgreSQL")]
-        INF["PyTorch Inference<br/>& Flywheel Server :5055"]
-        OSM["OpenStreetMap<br/>Geocoding · Overpass"]
-    end
+Dashed lines to Supabase and the Python server need an environment variable. The app works without them.
 
-    UI --> SEC --> AI
-    AI --> ORT & TJS
-    ORT <--> IDB
-    UI --> HDB["Hybrid DB"]
-    HDB --> LDB
-    HDB -. online .-> SUPA
-    AI -. optional .-> INF
-    UI -. optional .-> OSM
-    SW -. caches .-> UI
-```
+### Photo scan
 
-**Request flow for an Area Scan**
+![Sequence diagram of a photo scan. The page sends the photo to the model runtime, which loads each model from IndexedDB or downloads it once. The guesses go back to the page, the guidance engine adds fixed advice, and the report is saved in localStorage.](docs/photo-scan.svg)
 
-1. The image goes through a quality check covering brightness, contrast, exposure and blur.
-2. On first use, GeoSick-EnvNet (about 17 MB) is fetched and cached in IndexedDB. Later loads come from the local cache.
-3. Inference runs in WebAssembly or WebGPU, and the top predictions are mapped to the hazard taxonomy.
-4. Predictions below the confidence threshold trigger a **Low-Confidence Alert** and are logged for the active-learning flywheel.
-5. The finished report is saved through the Hybrid DB (local first, then synced to the cloud) and can be exported as a PDF.
+1. The photo is redrawn in the browser, which removes EXIF and GPS data.
+2. Each model is read from IndexedDB. If it is missing, it is downloaded once and saved.
+3. The models run in WebAssembly on one thread. Each returns its top three guesses.
+4. If no guess reaches the confidence setting, the scan is inconclusive.
+5. The guidance engine adds fixed advice and checks brightness and contrast.
+6. The report is saved to the browser's history.
 
 ---
 
 ## AI Models
 
-| Model | Architecture | Runtime | Task |
-| :--- | :--- | :--- | :--- |
-| **GeoSick-EnvNet** | CNN classifier, ONNX export (65 classes, 224×224 input) | ONNX Runtime Web | Environmental hazard classification for Area Scan |
-| **GeoSick-ClinicalNet** | CNN classifier, ONNX export (200 classes, 224×224 input) | ONNX Runtime Web | Visual screening of clinical conditions |
-| **DistilBERT SST-2** | Transformer sequence classifier | Transformers.js | Emotional valence for mental wellness check-ins |
-| **all-MiniLM-L6-v2** | 384-dim sentence embeddings | Transformers.js | Semantic matching of symptoms to guidance |
-| **BioMistral-7B + LoRA** | 7B LLM with QLoRA adapters (r=16, α=32) | Cloud GPU (pipeline ready) | Advanced clinical reasoning (planned) |
+| Model | Size | Runtime | Task | Recorded accuracy |
+| :--- | :---: | :--- | :--- | :--- |
+| **GeoSick-EnvNet** | 17.4 MB | ONNX Runtime Web | 65 environmental classes | 7.0% top-1, best validation score after 5 epochs |
+| **GeoSick-ClinicalNet** | 19.1 MB | ONNX Runtime Web | 200 skin condition classes | 17.3% top-1 and 30.5% top-5 on 14,354 images. Best validation score: 14.2% |
+| **DistilBERT SST-2** | Downloaded on first use | Transformers.js | Positive or negative mood text | Not measured here |
 
-**Training results** (validation accuracy on a held-out split of the curated training sets, trained on Apple Silicon via PyTorch MPS):
+The figures come from `training_pipeline/processed/metrics/` and `training_pipeline/processed/evaluation_reports/`. The 14,354 evaluation images are nearly the whole dataset of 14,402. So the 17.3% figure probably includes training images.
 
-| Training run | Classes | Epochs | Best Val. Accuracy |
-| :--- | :---: | :---: | :---: |
-| Environmental hazard vision | 10 | 25 | 99.73% |
-| Multi-ethnic clinical & vector vision | 5 | 25 | 96.06% |
+In a check with 24 ordinary photos, the app gave no identification at the default setting: 23 were inconclusive and 1 was rejected as too dark. At a 30% setting, two melanoma photos were both matched to a different condition.
 
-> These numbers come from small, curated datasets and are not clinically validated. Real-world performance will be lower until the models are evaluated on independent, field-collected data.
+**Other models in this repository**
 
-Model weights live in [`public/models/`](public/models/) (browser) and [`training_pipeline/checkpoints/`](training_pipeline/checkpoints/) (PyTorch). Full dataset sources and the cloud fine-tuning guide are in [GEOSICK_AI_TRAINING_PRD.md](GEOSICK_AI_TRAINING_PRD.md).
+- `training_pipeline/checkpoints/geosick_environmental_model.pth` is an older 10-class model. Its recorded validation score is 99.73% on its own small dataset. Only the local Python server uses it. In one test it labelled a skin photo as a clean area with a score of 0.85, so the high score does not carry over to other photos.
+- An older 5-class model has a recorded score of 96.06%. The app does not use it.
+- **BioMistral-7B is not trained.** `train_lora.py` and `train_biomistral_7b.py` simulate a training run and write fixed numbers. The accuracy values in `checkpoints/training_metrics.json` and `checkpoints/biomistral_7b_lora/` are not real results. There are no adapter weights.
+
+Dataset notes and the original training plan are in [GEOSICK_AI_TRAINING_PRD.md](GEOSICK_AI_TRAINING_PRD.md). It is a plan, not a record of results.
 
 ---
 
@@ -167,96 +132,129 @@ Model weights live in [`public/models/`](public/models/) (browser) and [`trainin
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | React 19, TypeScript 5.8, Vite 6, Tailwind CSS |
-| **On-device AI** | `onnxruntime-web` (WASM / WebGPU), `@xenova/transformers` |
-| **Visualization** | `react-globe.gl`, `three.js` |
-| **Storage** | IndexedDB, local SQL engine, Supabase PostgreSQL (optional) |
-| **Offline / PWA** | Service Worker, Web App Manifest |
-| **ML training** | Python 3, PyTorch, torchvision, NumPy, Pillow, ONNX export |
-| **Geodata** | OpenStreetMap reverse geocoding, Overpass API, offline gazetteer |
+| **Frontend** | React 19, TypeScript 5.8, Vite 6, Tailwind CSS (from its CDN) |
+| **In-browser models** | `onnxruntime-web` (WebAssembly), `@xenova/transformers` |
+| **3D globe** | `react-globe.gl`, `three` |
+| **Storage** | IndexedDB, localStorage, Supabase (optional) |
+| **Offline** | Service worker, web app manifest |
+| **Training** | Python 3, PyTorch, torchvision, NumPy, Pillow, ONNX |
+| **Map data** | BigDataCloud place names, OpenStreetMap Overpass, built-in city list |
 
 ---
 
 ## Getting Started
 
-### Prerequisites
-
-- **Node.js** 18 or later, and npm
-- **Python** 3.10 or later, only if you want to train models or run the inference server
-
-### Install and run
+You need Node.js 22.12 or later and npm. The checks here were run on Node.js 26. Python 3.10 or later is needed only for the training scripts and the local server.
 
 ```bash
 git clone https://github.com/nikshith-nooka/GeoSick-AI.git
 cd GeoSick-AI
-npm install
+npm ci
 npm run dev
 ```
 
-The app starts at **http://localhost:3001**.
+The app starts at **http://localhost:3001**. Create an account on the sign-up page. There is no default account.
 
-### Production build
+| Command | What it does |
+| :--- | :--- |
+| `npm run dev` | Starts the development server |
+| `npm run build` | Builds the app into `dist/` |
+| `npm run preview` | Serves the built app |
+| `npm run typecheck` | Checks TypeScript types |
+| `npm test` | Runs the tests |
 
-```bash
-npm run build     # outputs to dist/
-npm run preview   # serves the production build locally
-```
+Sign-up and offline use need a secure page: HTTPS, or `localhost`.
 
 ---
 
 ## Configuration
 
-GeoSick runs with **no configuration at all**. To turn on the optional integrations, create a `.env` file in the project root:
+The app runs with no configuration. To turn on the optional parts, create a `.env` file in the project root:
 
 ```env
-# Optional: sync data to Supabase (the app falls back to the local SQL engine when these are unset)
+# Optional: accounts in Supabase. Run supabase/schema.sql first.
 VITE_SUPABASE_URL=https://your-project-id.supabase.co
 VITE_SUPABASE_ANON_KEY=your-anon-key
 
-# Optional: self-hosted PyTorch inference & flywheel server
+# Optional: local Python server
 VITE_INFERENCE_API_URL=http://localhost:5055
-
-# Optional: live OpenStreetMap Overpass queries for nearby facilities
-VITE_ENABLE_LIVE_OVERPASS=true
 ```
 
-> `.env` is git-ignored. Never commit real keys.
+`.env` is ignored by git. Every `VITE_` value is visible in the built app, so never put a secret such as a Supabase service role key here.
+
+---
+
+## Database
+
+No database is needed. Without Supabase, accounts and history stay in the browser.
+
+To use Supabase for accounts:
+
+1. Create a Supabase project.
+2. Run [`supabase/schema.sql`](supabase/schema.sql) once in the SQL editor.
+3. Set the two `VITE_SUPABASE_` values.
+4. To make an admin, run the `update` statement at the end of that file.
+
+The schema has one table, `profiles`. Row level security lets users read and edit only their own row. Admins can read all rows. Users cannot make themselves admin. History, issues and water logs are never uploaded.
+
+These rules were tested in a local PostgreSQL 16 database. They have not been tested against a hosted Supabase project.
+
+---
+
+## Testing
+
+```bash
+npm run typecheck
+npm test
+```
+
+The seven tests cover emergency and self-harm wording, account creation, password storage, account deletion and place lookup. There is no linter, CI or end-to-end test in the repository.
+
+---
+
+## Local Python Server
+
+This is optional. The Image Models page uses it to show training status and start a retrain. It listens on `127.0.0.1` only and has no login.
+
+```bash
+pip install torch torchvision numpy pillow onnx
+python3 training_pipeline/inference_server.py
+```
+
+It uses port 5055. Set `PORT` to change it. The server was tested with these packages already installed, so the `pip install` line is not verified.
+
+| Method | Path | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/health` | Server status |
+| `GET` | `/api/v1/models/status` | Training status |
+| `POST` | `/api/v1/vision/analyze` | Classifies a base64 photo sent as `image`, using the older 10-class model |
+| `POST` | `/api/v1/flywheel/feedback` | Saves a correction to a local file |
+| `POST` | `/api/v1/flywheel/retrain` | Retrains the 10-class model. Needs training images that are not in this repository. Not verified |
 
 ---
 
 ## Training Pipeline
 
-The [`training_pipeline/`](training_pipeline/) directory contains the full model lifecycle, from dataset ingestion to browser deployment.
+The scripts in [`training_pipeline/`](training_pipeline/) prepare data, train, evaluate and export the image models. The training images are not in this repository. These commands were **not verified**:
 
 ```bash
-pip install torch torchvision numpy pillow
-
-# 1. Ingest and augment datasets
 python3 training_pipeline/ingest_environmental_datasets.py
-python3 training_pipeline/data_augmentation.py
-
-# 2. Train (uses Apple Metal MPS, CUDA or CPU automatically)
-python3 training_pipeline/train_environmental_model.py
-
-# 3. Evaluate
+python3 training_pipeline/train_env_real.py
+python3 training_pipeline/train_clinical_real.py
 python3 training_pipeline/evaluate_models.py
-
-# 4. Export to ONNX for the browser
-python3 training_pipeline/export_onnx.py
-
-# 5. (Optional) Run the local inference & active-learning server on :5055
-python3 training_pipeline/inference_server.py
+python3 training_pipeline/export_onnx_efficientnet.py
 ```
 
 | Script | Purpose |
 | :--- | :--- |
-| `ingest_*.py`, `fetch_real_open_datasets.py`, `download_real_datasets.py` | Pull and normalize open environmental and clinical datasets |
-| `data_augmentation.py`, `dataset_loader.py` | Augmentation and PyTorch data loading |
-| `train_environmental_model.py`, `train_env_real.py`, `train_clinical_real.py`, `run_deep_training.py` | Vision model training |
-| `train_lora.py`, `train_biomistral_7b.py` | QLoRA fine-tuning for the 7B clinical LLM (needs a cloud GPU) |
-| `evaluate_models.py` | Metrics and evaluation reports |
-| `export_onnx.py`, `export_onnx_efficientnet.py` | Export to ONNX for in-browser inference |
-| `continuous_flywheel.py`, `inference_server.py` | Active-learning loop and self-hosted inference API |
+| `ingest_*.py`, `fetch_real_open_datasets.py`, `download_real_datasets.py` | Collect and arrange datasets |
+| `data_augmentation.py`, `dataset_loader.py` | Augmentation and data loading |
+| `train_env_real.py`, `train_clinical_real.py` | Train the 65-class and 200-class models |
+| `train_environmental_model.py`, `real_image_trainer.py`, `run_deep_training.py` | Train the older small models |
+| `evaluate_models.py` | Writes evaluation reports |
+| `export_onnx.py`, `export_onnx_efficientnet.py` | Export to ONNX |
+| `train_lora.py`, `train_biomistral_7b.py` | Simulations only. They do not train a model |
+| `continuous_flywheel.py` | Saves corrections and training status for the local server |
 
 ---
 
@@ -267,53 +265,75 @@ GeoSick-AI/
 ├── App.tsx                    # App shell and page routing
 ├── index.html / index.tsx     # Entry point
 ├── types.ts                   # Shared TypeScript types
-├── components/                # UI pages, reports and shared components
-│   ├── GlobePage.tsx          #   3D globe explorer
-│   ├── ImageAnalysisPage.tsx  #   Area Scan
-│   ├── SymptomCheckerPage.tsx #   Symptom triage
-│   ├── AiFlywheelDashboard.tsx#   Model monitoring and active learning
-│   └── ...
+├── components/                # Pages, reports and shared components
+├── data/translations.ts       # English, Hindi and Telugu labels
 ├── services/
-│   ├── offlineAiEngine.ts     # On-device analysis orchestration
-│   ├── tensorModelService.ts  # ONNX Runtime and Transformers.js inference
+│   ├── offlineAiEngine.ts     # Fixed guidance for symptoms, mood, scans and chat
+│   ├── redFlags.ts            # Emergency and self-harm wording
+│   ├── tensorModelService.ts  # ONNX Runtime and Transformers.js
 │   ├── offlineModelStorage.ts # IndexedDB model cache
-│   ├── hybridDb.ts            # Local plus Supabase persistence
-│   ├── localSqlDb.ts          # Zero-network relational engine
-│   ├── securityService.ts     # Sanitization, rate-limiting, sessions
-│   ├── geoResolverService.ts  # Online and offline reverse geocoding
-│   └── pdfExportService.ts    # Audit report export
-├── public/
-│   ├── models/                # ONNX models and class maps
-│   ├── sw.js                  # Service worker
-│   └── manifest.json          # PWA manifest
-└── training_pipeline/         # PyTorch training, evaluation and ONNX export
+│   ├── hybridDb.ts            # Accounts: Supabase or local
+│   ├── localSqlDb.ts          # Local accounts and issues in localStorage
+│   ├── securityService.ts     # Input cleaning, password rules, login limits
+│   ├── geoResolverService.ts  # Place names and built-in city list
+│   ├── aiService.ts           # Entry point for pages, facility search
+│   └── pdfExportService.ts    # Print export
+├── public/                    # ONNX models, service worker, manifest
+├── supabase/schema.sql        # Optional account tables and access rules
+├── tests/safety.test.ts       # Tests
+├── docs/                      # Diagrams
+└── training_pipeline/         # Training, evaluation, export, local server
 ```
+
+---
+
+## Deployment
+
+Run `npm run build` and serve `dist/` from any static host over HTTPS. No server code is needed. The repository has no Docker setup and no deployment configuration. Security headers in `vite.config.ts` apply to the development server only, so set them on your host too.
 
 ---
 
 ## Privacy & Security
 
-- **Data stays on the device:** images and symptom text are processed in the browser and are not sent to third-party AI APIs.
-- **Input sanitization:** all user input is stripped of HTML, script vectors and control characters to prevent XSS.
-- **Authentication hardening:** password-strength checks, login rate limits and session expiry.
-- **Security headers:** the dev server sends `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`.
-- **Explicit consent:** a consent modal and privacy policy are shown before any health data is collected.
+**Stays in the browser:** photos, symptom text, mood answers, history, issues and water logs. Anyone who can open the same browser profile can read them. They are not encrypted.
+
+**Leaves the browser:**
+
+- Coordinates go to BigDataCloud for a place name, and to OpenStreetMap Overpass when you search for facilities.
+- Account and profile details go to Supabase, only when it is configured.
+- Page files, fonts, styles, globe images and the mood model come from other sites, which see your IP address.
+- Links to Google Maps, Google Forms and GitHub open those sites.
+
+**Passwords** are stored as salted PBKDF2 hashes when accounts are local. Five wrong attempts lock the login for a short time. A local account only separates users on one browser. It does not protect data from someone with access to the device.
+
+**Dependencies:** `npm audit` reports 5 high severity issues, all through `@xenova/transformers`. The available fix is a breaking change.
+
+---
+
+## Limitations
+
+- The image models are not accurate enough for real use.
+- The symptom checker looks for keywords. It can miss serious problems.
+- Emergency numbers and helplines are for India.
+- Offline use works only after one online visit. The photo scan also needs one online scan, or the save button on the Image Models page. Without its model, the mood check uses keyword rules only.
+- Map search and place names need a connection and depend on free public services, which can be busy.
+- Searching for a place by name covers only the built-in list of major cities.
 
 ---
 
 ## Roadmap
 
-- [ ] Validate the vision models on independent, field-collected datasets
-- [ ] Complete QLoRA fine-tuning of BioMistral-7B on cloud GPUs
-- [ ] Federated learning, so the flywheel can improve without centralizing data
-- [ ] Integrations with municipal and public-health authorities for ticket routing
-- [ ] Native mobile packaging
+- [ ] Retrain the image models and test them on separate, field-collected photos
+- [ ] Have a clinician review the guidance text
+- [ ] Replace the simulated language model scripts with real training, or remove them
+- [ ] Move to a maintained version of Transformers.js
+- [ ] Build Tailwind CSS into the app instead of loading it from a CDN
 
 ---
 
 ## Medical Disclaimer
 
-> **GeoSick AI is an informational tool and is NOT a substitute for professional medical advice, diagnosis or treatment.** Its AI outputs may be wrong. Always consult a qualified healthcare provider about a medical condition. **In an emergency, contact your local emergency services immediately.**
+> **GeoSick AI is an informational tool and is NOT a substitute for professional medical advice, diagnosis or treatment.** Its outputs may be wrong. Always consult a qualified healthcare provider about a medical condition. **In an emergency, contact your local emergency services immediately.** In India, call 108 or 112.
 
 ---
 
