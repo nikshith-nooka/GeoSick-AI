@@ -51,7 +51,7 @@ export const CityHealthReport: React.FC<{ snapshot: CityHealthSnapshot }> = ({ s
         
         {/* Disease Reports */}
         <div>
-            <h3 className="text-lg font-bold text-slate-800 mb-3">Prevalent Disease Reports</h3>
+            <h3 className="text-lg font-bold text-slate-800 mb-3">Common Health Topics</h3>
             <div className="space-y-4">
                 {snapshot.diseases.map(disease => (
                     <div key={disease.name} className="bg-white rounded-lg border border-slate-200/80 overflow-hidden">
@@ -80,8 +80,8 @@ export const CityHealthReport: React.FC<{ snapshot: CityHealthSnapshot }> = ({ s
                 {snapshot.diseases.length === 0 && (
                      <div className="text-center p-8 bg-slate-50 rounded-lg border">
                         <InfoIcon className="w-12 h-12 mx-auto text-slate-400 mb-2"/>
-                        <p className="font-semibold text-slate-700">No Significant Outbreaks Found</p>
-                        <p className="text-sm text-slate-500">No widespread public health threats were identified from recent data.</p>
+                        <p className="font-semibold text-slate-700">No topics listed</p>
+                        <p className="text-sm text-slate-500">Check your local health department.</p>
                     </div>
                 )}
             </div>
