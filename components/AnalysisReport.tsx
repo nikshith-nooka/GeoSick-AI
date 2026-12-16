@@ -35,8 +35,7 @@ const AccordionItem: React.FC<{ title: string; children: React.ReactNode; defaul
 
 
 export const AnalysisReport: React.FC<AnalysisReportProps> = ({ result, imageUrl }) => {
-  const confidence = result.confidenceScore || 0.88;
-  const isLowConfidence = result.lowConfidenceWarning || confidence < 0.70;
+  const confidence = result.confidenceScore ?? 0;
   const confidencePercent = Math.round(confidence * 100);
 
   return (
@@ -47,34 +46,25 @@ export const AnalysisReport: React.FC<AnalysisReportProps> = ({ result, imageUrl
                 <span className="text-lg">🎯</span>
                 <div>
                     <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                        Analysis Match Score
+                        Model Score
                     </div>
                     <div className="flex items-center gap-2 mt-0.5">
-                        <span className={`text-base sm:text-lg font-extrabold ${confidence >= 0.8 ? 'text-emerald-400' : confidence >= 0.7 ? 'text-amber-400' : 'text-red-400'}`}>
-                            {confidencePercent}%
+                        <span className="text-base sm:text-lg font-extrabold text-amber-400">
+                            {confidence ? `${confidencePercent}%` : 'No match'}
                         </span>
                         <span className="text-xs text-slate-400 font-medium">
-                            {confidence >= 0.8 ? '(High Match)' : confidence >= 0.7 ? '(Good Match)' : '(Low Match — Try a clearer photo)'}
+                            This is not the chance of being right
                         </span>
                     </div>
                 </div>
             </div>
 
             <div className="w-full sm:w-48 bg-slate-800 rounded-full h-2.5 overflow-hidden border border-slate-700">
-                <div
-                    className={`h-full rounded-full transition-all duration-700 ${confidence >= 0.8 ? 'bg-emerald-500' : confidence >= 0.7 ? 'bg-amber-400' : 'bg-red-500'}`}
-                    style={{ width: `${confidencePercent}%` }}
-                />
+                <div className="h-full rounded-full transition-all duration-700 bg-amber-400" style={{ width: `${confidencePercent}%` }} />
             </div>
         </div>
 
-        {/* Low Confidence Alert if below safety threshold */}
-        {isLowConfidence && (
-            <LowConfidenceAlert 
-                confidenceScore={confidence} 
-                reason="The photo may be blurry or dark. For best results, retake with better lighting."
-            />
-        )}
+        <LowConfidenceAlert reason="The image models are experimental and name the right class in fewer than 1 in 5 test photos. Do not rely on this result." />
 
         {imageUrl && <img src={imageUrl} alt="Analyzed" className="rounded-lg w-full max-h-72 object-cover border border-slate-200" />}
 
@@ -89,7 +79,7 @@ export const AnalysisReport: React.FC<AnalysisReportProps> = ({ result, imageUrl
                     <span className="text-base">{result.imageQuality.isLowQuality ? '⚠️' : '📸'}</span>
                     <div>
                         <span className="font-bold block">
-                            {result.imageQuality.isLowQuality ? 'Photo Quality Tip' : 'Photo Clear & Sharp'}
+                            {result.imageQuality.isLowQuality ? 'Photo Quality Tip' : 'Photo quality'}
                         </span>
                         <span className="text-[11px] opacity-90">{result.imageQuality.suggestion}</span>
                     </div>
@@ -101,31 +91,11 @@ export const AnalysisReport: React.FC<AnalysisReportProps> = ({ result, imageUrl
         {result.isCleanBaseline && (
             <div className="p-4 bg-emerald-50 border border-emerald-300 rounded-2xl text-xs text-emerald-900 space-y-1">
                 <span className="font-bold flex items-center gap-1.5 text-sm text-emerald-950">
-                    🛡️ Clean & Safe Area Detected
+                    Matched a clean area
                 </span>
                 <p className="leading-relaxed">
-                    This area looks clean and safe. No open stagnant water pools, sewage overflows, or garbage piles were found.
+                    The model can miss hazards. Check for standing water, drains and waste yourself.
                 </p>
-            </div>
-        )}
-
-        {/* Multi-Hazard Breakdown */}
-        {result.secondaryHazard && (
-            <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-2xl space-y-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-blue-900 block">
-                    ⚠️ Multiple Risks Detected
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                    <div className="bg-white p-3 rounded-xl border border-blue-100">
-                        <span className="text-[10px] font-bold text-slate-400 block uppercase">Primary Risk</span>
-                        <span className="font-bold text-slate-900">{result.hazards[0]?.hazard.split('[')[0]}</span>
-                    </div>
-                    <div className="bg-white p-3 rounded-xl border border-blue-100">
-                        <span className="text-[10px] font-bold text-blue-600 block uppercase">Secondary Risk ({result.secondaryHazard.confidence}%)</span>
-                        <span className="font-bold text-slate-900">{result.secondaryHazard.hazard}</span>
-                        <p className="text-[11px] text-slate-500 mt-0.5">{result.secondaryHazard.description}</p>
-                    </div>
-                </div>
             </div>
         )}
 
@@ -139,22 +109,21 @@ export const AnalysisReport: React.FC<AnalysisReportProps> = ({ result, imageUrl
             </div>
         </div>
 
-        {/* Tamper-Evident SHA-256 Checksum & GPS Metadata */}
+        {/* Checksum of the scanned photo */}
         {result.tamperProof && (
             <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-slate-600">
                 <div className="flex items-center gap-1.5">
-                    <span className="text-blue-600 font-bold">🔒 VERIFIED RECORD:</span>
-                    <span>{result.tamperProof.sha256Checksum}</span>
+                    <span className="text-blue-600 font-bold">PHOTO CHECKSUM:</span>
+                    <span className="break-all">{result.tamperProof.sha256Checksum}</span>
                 </div>
-                <div className="flex items-center gap-3">
+                {result.tamperProof.latitude !== undefined && (
                     <span>LOCATION: {result.tamperProof.latitude}°, {result.tamperProof.longitude}°</span>
-                    <span>DEVICE ID: {result.tamperProof.deviceHash}</span>
-                </div>
+                )}
             </div>
         )}
         
         <div className="space-y-6">
-            <div>
+            {result.hazards.length > 0 && <div>
                 <h3 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2"><HazardIcon className="w-6 h-6 text-rose-500"/>Identified Hazards</h3>
                 <div className="space-y-2">
                     {result.hazards.map((h, index) => (
@@ -164,9 +133,9 @@ export const AnalysisReport: React.FC<AnalysisReportProps> = ({ result, imageUrl
                         </div>
                     ))}
                 </div>
-            </div>
+            </div>}
             
-            <div>
+            {result.diseases.length > 0 && <div>
                  <h3 className="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2"><DiseaseIcon className="w-6 h-6 text-amber-500"/>Potential Diseases & Precautions</h3>
                 <div className="space-y-3">
                      {result.diseases.map((d, index) => (
@@ -190,7 +159,7 @@ export const AnalysisReport: React.FC<AnalysisReportProps> = ({ result, imageUrl
                         </AccordionItem>
                     ))}
                 </div>
-            </div>
+            </div>}
 
             {/* Health Notice Footer */}
             <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-xl text-amber-900 shadow-sm">
