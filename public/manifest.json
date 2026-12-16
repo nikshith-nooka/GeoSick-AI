@@ -1,6 +1,6 @@
 {
   "short_name": "GeoSick AI",
-  "name": "GeoSick AI - Environmental Epidemiology & Incident Intelligence",
+  "name": "GeoSick AI - Environmental Health Guidance",
   "icons": [
     {
       "src": "/favicon.svg",
@@ -14,5 +14,5 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "scope": "/",
-  "description": "Commercial Environmental Health Intelligence, Zero-Cloud Local SQL Diagnostics & Municipal Vector Remediation Work Orders."
+  "description": "General environmental health guidance that runs in the browser. Not a medical device and not a substitute for a doctor."
 }
