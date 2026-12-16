@@ -35,7 +35,8 @@ export { safeString };
 const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
- * 100% Local Sovereign AI - Analyze location by GPS coordinates & Biome (Zero External API Keys)
+ * General health guidance for a map point. It depends only on distance from the equator:
+ * no live or local measurement is used.
  */
 export const analyzeLocationByCoordinates = async (
     lat: number,
@@ -43,167 +44,83 @@ export const analyzeLocationByCoordinates = async (
     language: string = 'en',
     knownLocationName?: string
 ): Promise<{ analysis: LocationAnalysisResult; imageUrl: string | null }> => {
-    const cacheKey = `loc_real_${lat.toFixed(4)}_${lng.toFixed(4)}_${language}`;
-    const cachedItem = cache.get<{ analysis: LocationAnalysisResult; imageUrl: string | null }>(cacheKey);
-    if (cachedItem) return cachedItem;
-
-    await sleep(150);
-
-    const resolvedPlaceName = knownLocationName ? safeString(knownLocationName) : await resolveRealisticLocationName(lat, lng);
-    const locationName = safeString(resolvedPlaceName, `Location (${lat.toFixed(2)}°, ${lng.toFixed(2)}°)`);
+    const locationName = safeString(knownLocationName || await resolveRealisticLocationName(lat, lng), `Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`);
     const isTropical = Math.abs(lat) < 25;
 
     const analysis: LocationAnalysisResult = {
         locationName,
         hazards: [
-            {
-                hazard: isTropical ? "Vector-Borne Ecological Risk" : "Seasonal Particulate & Thermal Variation",
-                description: isTropical 
-                    ? `Regional humidity and seasonal precipitation near ${locationName} provide viable breeding habitats for Aedes and Anopheles vectors.`
-                    : `Atmospheric inversion and particulate matter (PM2.5) concentration in ${locationName} require preventive respiratory care.`
-            },
-            {
-                hazard: "Micro-climatic Bio-Allergen & Humidity Fluctuation",
-                description: `Localized atmospheric pressure swings across ${locationName} elevate ambient pollen, dust mite, and fungal spore dispersion.`
-            }
+            isTropical
+                ? { hazard: "Mosquito-borne illness", description: "Warm, wet weather in the tropics helps mosquitoes breed in standing water." }
+                : { hazard: "Seasonal air quality and cold weather", description: "Outside the tropics, winter often brings more respiratory viruses and, in cities, more particle pollution." }
         ],
         diseases: [
-            {
-                name: isTropical ? "Dengue, Malaria & Arboviral Fevers" : "Acute Bronchospasm & Viral Pharyngitis",
-                cause: isTropical ? "Diurnal Aedes / Anopheles mosquito exposure in urban and peri-urban water pockets." : "Inhalation of fine suspended ambient particulates.",
-                precautions: [
-                    "Eliminate all standing water in coolers, plant saucers, and open containers.",
-                    "Apply repellent (DEET/Picaridin) during early morning and dusk.",
-                    "Ensure indoor air filtration with standard HEPA units."
-                ]
-            },
-            {
-                name: "Allergic Rhinitis & Sinus Congestion",
-                cause: "Airborne environmental allergens and particulate triggers.",
-                precautions: [
-                    "Use saline nasal irrigation to clear mucosal airways.",
-                    "Keep windows closed during peak morning pollen/smog hours.",
-                    "Stay well hydrated with clean, boiled or filtered water."
-                ]
-            }
+            isTropical
+                ? {
+                    name: "Dengue, malaria and other mosquito-borne fevers",
+                    cause: "Bites from infected mosquitoes. Which diseases are present depends on the country and season.",
+                    precautions: [
+                        "Empty standing water from coolers, plant saucers and open containers.",
+                        "Use repellent with DEET or picaridin, and sleep under a net.",
+                        "See a doctor for any fever during or after travel."
+                    ]
+                }
+                : {
+                    name: "Flu, colds and asthma flare-ups",
+                    cause: "Respiratory viruses, cold air and particle pollution.",
+                    precautions: [
+                        "Keep up with the vaccines your doctor recommends.",
+                        "Check an official air quality source before exercising outdoors.",
+                        "Carry prescribed inhalers."
+                    ]
+                }
         ],
-        summary: `Local neural edge analysis for ${locationName}: Environmental monitoring indicates ${isTropical ? 'elevated vector-borne proliferation and humidity-related skin/respiratory sensitivities' : 'particulate matter accumulation and seasonal viral transmission risks'}. Standard preventive protocols are advised.`
+        summary: `General guidance for ${isTropical ? 'tropical' : 'non-tropical'} areas, chosen from the latitude of ${locationName}. It is not based on live or local health data.`
     };
 
-    const result = { analysis, imageUrl: null };
-    cache.set(cacheKey, result, 30);
-    return result;
+    return { analysis, imageUrl: null };
 };
 
 /**
- * 100% Local In-Browser Neural Vision - Medical & Environmental Image Analysis
+ * Written report for a photo scan. `finding` comes from the vision models.
  */
 export const analyzeImage = async (
     base64ImageData: string,
-    language: string = 'en',
-    userDescription?: string
-): Promise<AnalysisResult> => {
-    await sleep(200);
-    return analyzeImageOffline(base64ImageData, 'image/jpeg', null, userDescription, language);
-};
+    finding?: { label: string; isClinical: boolean; confidence: number }
+): Promise<AnalysisResult> => analyzeImageOffline(base64ImageData, 'image/jpeg', null, finding);
 
 /**
- * Local Medical Facilities Finder with Realistic Regional Names
+ * Hospitals, clinics and pharmacies within 6 km, from OpenStreetMap. Returns an empty list when the
+ * map has none, and throws when the service cannot be reached. It never invents a facility.
  */
 export const findFacilitiesByCoordinates = async (coords: { lat: number; lng: number }): Promise<Omit<Facility, 'distance'>[]> => {
-    const cacheKey = `facilities_osm_${coords.lat.toFixed(3)}_${coords.lng.toFixed(3)}`;
+    const cacheKey = `facilities_osm_v2_${coords.lat.toFixed(3)}_${coords.lng.toFixed(3)}`;
     const cached = cache.get<Omit<Facility, 'distance'>[]>(cacheKey);
     if (cached) return cached;
 
-    // 1. Try Live OpenStreetMap Overpass API
-    try {
-        const overpassQuery = `[out:json][timeout:4];(
-            node["amenity"="hospital"](around:6000,${coords.lat},${coords.lng});
-            node["amenity"="clinic"](around:6000,${coords.lat},${coords.lng});
-            node["amenity"="pharmacy"](around:6000,${coords.lat},${coords.lng});
-        );out 10;`;
+    const around = `(around:6000,${coords.lat},${coords.lng})`;
+    const query = `[out:json][timeout:10];nwr["amenity"~"^(hospital|clinic|pharmacy)$"]["name"]${around};out center 30;`;
+    const res = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`, { signal: AbortSignal.timeout(15000) });
+    if (!res.ok) throw new Error(`OpenStreetMap search failed (HTTP ${res.status})`);
+    const data = await res.json();
 
-        const res = await fetch(`https://overpass-api.de/api/interpreter?data=${encodeURIComponent(overpassQuery)}`);
-        if (res.ok) {
-            const data = await res.json();
-            if (Array.isArray(data.elements) && data.elements.length > 0) {
-                const liveFacilities: Omit<Facility, 'distance'>[] = data.elements.map((el: any) => {
-                    const amenity = el.tags?.amenity;
-                    const type: Facility['type'] = amenity === 'hospital' ? 'Hospital' : amenity === 'pharmacy' ? 'Pharmacy' : 'Clinic';
-                    const name = el.tags?.name || el.tags?.['name:en'] || `${type} at ${coords.lat.toFixed(3)}°, ${coords.lng.toFixed(3)}°`;
-                    return {
-                        name,
-                        type,
-                        lat: el.lat,
-                        lng: el.lon,
-                        url: `https://www.google.com/maps/search/?api=1&query=${el.lat},${el.lon}`
-                    };
-                });
-
-                if (liveFacilities.length > 0) {
-                    cache.set(cacheKey, liveFacilities, 60);
-                    return liveFacilities;
-                }
-            }
-        }
-    } catch {
-        // Fall back to offline spatial facility generator
-    }
-
-    // 2. Offline Spatial Facility Fallback
-    await sleep(150);
-    const locName = await resolveRealisticLocationName(coords.lat, coords.lng);
-    const shortCity = locName.split(',')[0].trim();
-
-    const fallbackFacilities: Omit<Facility, 'distance'>[] = [
-        {
-            name: `${shortCity} Multi-Speciality District Hospital`,
-            type: "Hospital",
-            lat: coords.lat + 0.0082,
-            lng: coords.lng + 0.0051,
-            url: `https://www.google.com/maps/search/?api=1&query=${coords.lat + 0.0082},${coords.lng + 0.0051}`
-        },
-        {
-            name: `${shortCity} Primary Health & Diagnostic Clinic`,
-            type: "Clinic",
-            lat: coords.lat - 0.0065,
-            lng: coords.lng + 0.0074,
-            url: `https://www.google.com/maps/search/?api=1&query=${coords.lat - 0.0065},${coords.lng + 0.0074}`
-        },
-        {
-            name: `MedPlus 24x7 Emergency Pharmacy (${shortCity})`,
-            type: "Pharmacy",
-            lat: coords.lat + 0.0034,
-            lng: coords.lng - 0.0048,
-            url: `https://www.google.com/maps/search/?api=1&query=${coords.lat + 0.0034},${coords.lng - 0.0048}`
-        },
-        {
-            name: `LifeLine Trauma & Critical Care - ${shortCity}`,
-            type: "Hospital",
-            lat: coords.lat - 0.0112,
-            lng: coords.lng - 0.0093,
-            url: `https://www.google.com/maps/search/?api=1&query=${coords.lat - 0.0112},${coords.lng - 0.0093}`
-        }
-    ];
-
-    cache.set(cacheKey, fallbackFacilities, 60);
-    return fallbackFacilities;
+    const facilities = (data.elements || []).map((el: any): Omit<Facility, 'distance'> => {
+        const lat = el.lat ?? el.center?.lat;
+        const lng = el.lon ?? el.center?.lon;
+        const type: Facility['type'] = el.tags.amenity === 'hospital' ? 'Hospital' : el.tags.amenity === 'pharmacy' ? 'Pharmacy' : 'Clinic';
+        return { name: el.tags['name:en'] || el.tags.name, type, lat, lng, url: `https://www.google.com/maps/search/?api=1&query=${lat},${lng}` };
+    });
+    cache.set(cacheKey, facilities, 60);
+    return facilities;
 };
 
 /**
- * 100% Offline AI - Prescription Analysis
+ * Prescription Analysis
  */
-export const analyzePrescription = async (
-    imageBase64: string,
-    mimeType: string = 'image/jpeg',
-    language: string = 'en'
-): Promise<PrescriptionAnalysisResult> => {
-    await sleep(250);
-    return analyzePrescriptionOffline(imageBase64, mimeType, language);
-};
+export const analyzePrescription = async (): Promise<PrescriptionAnalysisResult> => analyzePrescriptionOffline();
 
 /**
- * 100% Offline AI - Mental Health Assistant
+ * Mental Health Assistant
  */
 export const analyzeMentalHealth = async (
     input: Record<string, string> | string,
@@ -214,7 +131,7 @@ export const analyzeMentalHealth = async (
 };
 
 /**
- * 100% Local In-Browser Conversational Health Assistant (Zero Cloud Calls)
+ * Conversational Health Assistant
  */
 export const chatWithBot = async (
     history: { role: 'user' | 'model'; parts: string }[],
@@ -226,7 +143,7 @@ export const chatWithBot = async (
 };
 
 /**
- * 100% Offline AI - Bot Command Parser
+ * Bot Command Parser
  */
 export const getBotCommand = async (
     prompt: string,
@@ -238,7 +155,7 @@ export const getBotCommand = async (
 };
 
 /**
- * 100% Offline AI - Geocoding
+ * Geocoding
  */
 export const geocodeLocation = async (
     query: string
@@ -248,7 +165,7 @@ export const geocodeLocation = async (
 };
 
 /**
- * 100% Offline AI - Regional Health Forecast
+ * Regional Health Forecast
  */
 export const getHealthForecast = async (
     coords: { lat: number; lng: number },
@@ -259,7 +176,7 @@ export const getHealthForecast = async (
 };
 
 /**
- * 100% Offline AI - Symptom Checker & Clinical Triage
+ * Symptom Checker & Clinical Triage
  */
 export const analyzeSymptoms = async (
     symptoms: string,
@@ -270,17 +187,17 @@ export const analyzeSymptoms = async (
 };
 
 /**
- * 100% Offline AI - Global Live Health Alerts
+ * General health advisories
  */
 export const getLiveHealthAlerts = async (
     forceRefresh: boolean = false
 ): Promise<Alert[]> => {
     await sleep(150);
-    return getLiveHealthAlertsOffline(forceRefresh);
+    return getLiveHealthAlertsOffline();
 };
 
 /**
- * 100% Offline AI - Local GPS Health Alerts
+ * General advisory for a map point
  */
 export const getLocalHealthAlerts = async (
     lat: number,
@@ -288,11 +205,11 @@ export const getLocalHealthAlerts = async (
     forceRefresh: boolean = false
 ): Promise<Alert[]> => {
     await sleep(150);
-    return getLocalHealthAlertsOffline(lat, lng, forceRefresh);
+    return getLocalHealthAlertsOffline(lat, lng);
 };
 
 /**
- * 100% Offline AI - City Health Snapshot
+ * City Health Snapshot
  */
 export const getCityHealthSnapshot = async (
     cityName: string,
@@ -300,5 +217,5 @@ export const getCityHealthSnapshot = async (
     language: string = 'en'
 ): Promise<CityHealthSnapshot> => {
     await sleep(200);
-    return getCityHealthSnapshotOffline(cityName, country, language);
+    return getCityHealthSnapshotOffline(cityName, country);
 };
