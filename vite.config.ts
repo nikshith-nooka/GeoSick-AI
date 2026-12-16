@@ -14,6 +14,7 @@ export default defineConfig(() => {
           'Permissions-Policy': 'camera=*, geolocation=*, microphone=*'
         }
       },
+      build: { manifest: 'asset-manifest.json' },  // public/sw.js reads this to save the app for offline use
       plugins: [react()],  // everything runs on local models: no API keys are put into the build
       resolve: {
         alias: {
