@@ -87,11 +87,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onClose, onAuthSuccess }) =>
     }
 
     // Age 18+ Verification
-    const birthDate = new Date(dateOfBirth);
-    const ageDiffMs = Date.now() - birthDate.getTime();
-    const ageDate = new Date(ageDiffMs);
-    const calculatedAge = Math.abs(ageDate.getUTCFullYear() - 1970);
-    if (isNaN(calculatedAge) || calculatedAge < 18) {
+    const cutoff = new Date();
+    cutoff.setFullYear(cutoff.getFullYear() - 18);
+    if (!(new Date(dateOfBirth) <= cutoff)) {
         setError("Age Requirement: You must be at least 18 years old to create an account.");
         return;
     }
@@ -114,7 +112,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onClose, onAuthSuccess }) =>
             name: name.trim(),
             email: email.trim(),
             phone: phone.trim(),
-            dob: dateOfBirth,
+            date_of_birth: dateOfBirth,
             gender: gender,
             place: place.trim(),
             password: password
@@ -281,34 +279,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onClose, onAuthSuccess }) =>
         <button type="submit" disabled={isLoading} className={buttonClasses}>
             {isLoading ? 'Logging In...' : 'Login Securely'}
         </button>
-
-        <div className="pt-3 border-t border-slate-100 flex flex-col gap-2">
-            <p className="text-xs text-slate-500 font-medium text-center">Quick Demo Credentials (1-Click Fill):</p>
-            <div className="flex flex-col sm:flex-row gap-2">
-                <button
-                    type="button"
-                    onClick={() => {
-                        setLoginIdentifier('admin@geosick.org');
-                        setPassword('admin');
-                        setError('');
-                    }}
-                    className="flex-1 py-1.5 px-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs rounded-lg font-medium transition-colors border border-slate-200 text-center"
-                >
-                    👤 Admin (<code className="text-slate-900 font-bold">admin@geosick.org</code>)
-                </button>
-                <button
-                    type="button"
-                    onClick={() => {
-                        setLoginIdentifier('nookanikshithllpsdsnr@gmail.com');
-                        setPassword('nooka@nikki123');
-                        setError('');
-                    }}
-                    className="flex-1 py-1.5 px-2 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs rounded-lg font-medium transition-colors border border-blue-200 text-center"
-                >
-                    👑 Owner (<code className="text-blue-900 font-bold">Nikshith</code>)
-                </button>
-            </div>
-        </div>
     </form>
   );
 
