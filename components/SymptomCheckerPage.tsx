@@ -117,7 +117,7 @@ export const SymptomCheckerPage: React.FC<SymptomCheckerPageProps> = ({ onBack, 
             onAnalysisComplete({ type: 'symptom-checker', title: 'Symptom Check', data: analysisResult, language: selectedLanguage });
         } catch (err) {
             console.error(err);
-            setError('Failed to get your symptom analysis. The AI model may be busy or the request was blocked. Please try again.');
+            setError('The symptom check failed. Please try again. If you feel very unwell, call 108 or 112.');
             setStatus('error');
         }
     };
