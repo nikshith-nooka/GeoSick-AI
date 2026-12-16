@@ -45,7 +45,7 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onBack }) => {
                                Our Mission
                             </h2>
                             <p className="text-slate-600">
-                                To democratize environmental health intelligence. We provide predictive, location-specific insights to help public health agencies and communities transition from reactive treatment to proactive prevention.
+                                To democratize environmental health intelligence. We share general, easy-to-read guidance that helps people think about prevention.
                             </p>
                         </div>
                         <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-xl border border-slate-200/60 transition-all duration-300 hover:scale-[1.02] animate-fade-in-up" style={{ animationDelay: '300ms' }}>
@@ -64,13 +64,13 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onBack }) => {
                         <h2 className="text-3xl font-bold text-center text-slate-800 mb-8">Core Features</h2>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                            <FeatureCard icon={<GlobeIcon className="w-6 h-6 text-blue-500" />} title="Globe Explorer">
-                                Analyze any point on Earth to uncover environmental hazards and potential disease risks in real-time.
+                                Pick a point on the globe for general health guidance and nearby hospitals from OpenStreetMap.
                            </FeatureCard>
                            <FeatureCard icon={<ScanIcon className="w-6 h-6 text-green-500" />} title="Area Scan">
-                                Upload an image of your surroundings for an instant AI-driven report on visible health threats.
+                                Try two experimental image models on a photo. They run in your browser and are often wrong.
                            </FeatureCard>
                            <FeatureCard icon={<StethoscopeIcon className="w-6 h-6 text-teal-500" />} title="Symptom Checker">
-                                Describe your symptoms to receive a cautious, AI-generated analysis of potential conditions.
+                                Describe your symptoms. Simple keyword rules flag emergency signs and list common causes.
                            </FeatureCard>
                            <FeatureCard icon={<BrainCircuitIcon className="w-6 h-6 text-indigo-500" />} title="Mind Check">
                                 A confidential questionnaire to receive a supportive reflection on your mental well-being.
