@@ -16,7 +16,7 @@ A hackathon project. It combines symptom guidance, a mood check, an experimental
 ![Supabase](https://img.shields.io/badge/Supabase-Optional-3ECF8E?logo=supabase&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-Offline_after_first_visit-5A0FC8?logo=pwa&logoColor=white)
 
-[**Older Demo Build**](https://geo-ai-sick.netlify.app/) · [**Demo Video**](https://drive.google.com/file/d/148WkEs5q4xNxiGtGiPqv5eBKiaxINeaY/view?usp=sharing) · [**Pitch Video**](https://drive.google.com/file/d/1diBm7q2Tng0WmBi7MyqA4i59zLHtFKEr/view?usp=sharing) · [**Slide Deck**](https://docs.google.com/presentation/d/1awHopDbwPQem9vXrC6NDtS9IPT9znbVL/edit?usp=sharing&ouid=110699750221044459184&rtpof=true&sd=true)
+[**Demo Video**](https://drive.google.com/file/d/148WkEs5q4xNxiGtGiPqv5eBKiaxINeaY/view?usp=sharing) · [**Pitch Video**](https://drive.google.com/file/d/1diBm7q2Tng0WmBi7MyqA4i59zLHtFKEr/view?usp=sharing) · [**Slide Deck**](https://docs.google.com/presentation/d/1awHopDbwPQem9vXrC6NDtS9IPT9znbVL/edit?usp=sharing&ouid=110699750221044459184&rtpof=true&sd=true)
 
 </div>
 
@@ -24,7 +24,7 @@ A hackathon project. It combines symptom guidance, a mood check, an experimental
 
 > **The photo scan is experimental and usually wrong.** The two image models scored 7.0% and 17.3% in their recorded tests. Do not use them to judge your health or to decide that a place is safe. See [AI Models](#ai-models).
 
-> The linked demo is an older build. It does not have the fixes in this repository. The app at `geosick.nikshith.cv` comes from a different repository.
+> This version has no live site. The app at `geosick.nikshith.cv` comes from a different repository.
 
 ## Table of Contents
 
