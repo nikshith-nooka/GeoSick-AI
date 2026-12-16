@@ -1,6 +1,5 @@
 /**
- * GeoSick Official Environmental Health & Incident Audit PDF Exporter
- * Generates high-resolution, print-ready official compliance audit reports.
+ * Opens a printable scan report. It is the user's own record, not an official document.
  */
 
 import type { AnalysisResult } from '../types';
@@ -13,36 +12,35 @@ export interface AuditReportData {
     analysis: AnalysisResult;
     imageUrl?: string | null;
     timestamp?: string;
-    assignedSquad?: string;
 }
+
+const esc = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
 export function exportAuditReportToPrint(data: AuditReportData) {
     const printWindow = window.open('', '_blank', 'width=850,height=1000');
     if (!printWindow) {
-        alert('Please allow popups to download the official PDF audit report.');
+        alert('Please allow popups to open the printable report.');
         return;
     }
 
-    const dateStr = data.timestamp || new Date().toLocaleString();
-    const ticketStr = data.ticketId || `GEO-INC-${Math.floor(100000 + Math.random() * 900000)}`;
-    const coords = data.coordinates || '17.3850° N, 78.4867° E (Automated Sensor Telemetry)';
-    const squad = data.assignedSquad || 'Vector Control & Environmental Sanitation Squad #4';
+    const dateStr = esc(data.timestamp || new Date().toLocaleString());
+    const ticketStr = esc(data.ticketId || 'Not saved');
+    const coords = esc(data.coordinates || 'Not recorded');
 
     const hazardsHtml = (data.analysis.hazards || []).map((h, i) => `
         <tr>
-            <td style="padding: 10px; border: 1px solid #e2e8f0; font-weight: bold; color: #1e293b;">#${i + 1} ${h.hazard}</td>
-            <td style="padding: 10px; border: 1px solid #e2e8f0; color: #475569;">${h.description}</td>
-            <td style="padding: 10px; border: 1px solid #e2e8f0; text-align: center; color: #dc2626; font-weight: bold;">High Priority</td>
+            <td style="padding: 10px; border: 1px solid #e2e8f0; font-weight: bold; color: #1e293b;">#${i + 1} ${esc(h.hazard)}</td>
+            <td style="padding: 10px; border: 1px solid #e2e8f0; color: #475569;">${esc(h.description)}</td>
         </tr>
     `).join('');
 
     const diseasesHtml = (data.analysis.diseases || []).map(d => `
         <div style="margin-bottom: 14px; padding: 12px; background: #f8fafc; border-left: 4px solid #3b82f6; border-radius: 4px;">
-            <div style="font-weight: bold; color: #1e3a8a; font-size: 14px;">${d.name}</div>
-            <div style="font-size: 12px; color: #475569; margin: 4px 0;"><strong>Etiology / Vector:</strong> ${d.cause}</div>
-            <div style="font-size: 12px; color: #166534; margin-top: 4px;"><strong>Remediation Actions:</strong></div>
+            <div style="font-weight: bold; color: #1e3a8a; font-size: 14px;">${esc(d.name)}</div>
+            <div style="font-size: 12px; color: #475569; margin: 4px 0;"><strong>Cause:</strong> ${esc(d.cause)}</div>
+            <div style="font-size: 12px; color: #166534; margin-top: 4px;"><strong>Precautions:</strong></div>
             <ul style="margin: 4px 0 0 16px; padding: 0; font-size: 12px; color: #334155;">
-                ${(d.precautions || []).map(p => `<li>${p}</li>`).join('')}
+                ${(d.precautions || []).map(p => `<li>${esc(p)}</li>`).join('')}
             </ul>
         </div>
     `).join('');
@@ -51,7 +49,7 @@ export function exportAuditReportToPrint(data: AuditReportData) {
     <!DOCTYPE html>
     <html>
     <head>
-        <title>GeoSick Incident Audit Report - ${ticketStr}</title>
+        <title>GeoSick Scan Report - ${ticketStr}</title>
         <style>
             @media print {
                 body { margin: 0; padding: 20mm; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -76,52 +74,48 @@ export function exportAuditReportToPrint(data: AuditReportData) {
 
         <div class="header-bar">
             <div>
-                <div class="title">GEOSICK INCIDENT AUDIT REPORT</div>
-                <div style="font-size: 12px; color: #64748b;">Autonomous Environmental Health & Vector Remediation Dispatch</div>
+                <div class="title">GEOSICK PHOTO SCAN REPORT</div>
+                <div style="font-size: 12px; color: #64748b;">Automatic result from an experimental image model. Not checked by a person.</div>
             </div>
-            <div class="badge">OFFICIAL WORK ORDER</div>
+            <div class="badge">NOT AN OFFICIAL DOCUMENT</div>
         </div>
 
         <div class="meta-grid">
-            <div><strong>Ticket Number:</strong> ${ticketStr}</div>
+            <div><strong>Issue Number:</strong> ${ticketStr}</div>
             <div><strong>Timestamp:</strong> ${dateStr}</div>
-            <div><strong>Geo-Coordinates:</strong> ${coords}</div>
-            <div><strong>Assigned Squad:</strong> ${squad}</div>
-            <div><strong>Validation Engine:</strong> GeoSickEnvNet-v2.0 (PyTorch MPS)</div>
-            <div><strong>Status:</strong> Dispatched to Municipal Ward</div>
+            <div><strong>Location:</strong> ${coords}</div>
         </div>
 
         ${data.imageUrl ? `
-            <div class="section-title">Verified Photographic Evidence</div>
+            <div class="section-title">Photo</div>
             <div style="text-align: center; margin-bottom: 16px;">
-                <img src="${data.imageUrl}" style="max-width: 100%; max-height: 260px; border-radius: 8px; border: 1px solid #cbd5e1;" />
+                <img src="${esc(data.imageUrl)}" style="max-width: 100%; max-height: 260px; border-radius: 8px; border: 1px solid #cbd5e1;" />
             </div>
         ` : ''}
 
-        <div class="section-title">Identified Environmental Hazard Vectors</div>
+        <div class="section-title">Possible Hazards</div>
         <table>
             <thead>
                 <tr>
-                    <th style="width: 30%;">Hazard Finding</th>
-                    <th style="width: 50%;">Neural Vision Telemetry</th>
-                    <th style="width: 20%; text-align: center;">Severity</th>
+                    <th style="width: 30%;">Hazard</th>
+                    <th style="width: 70%;">Description</th>
                 </tr>
             </thead>
             <tbody>
-                ${hazardsHtml}
+                ${hazardsHtml || '<tr><td colspan="2" style="padding: 10px;">None identified. This does not mean the area is safe.</td></tr>'}
             </tbody>
         </table>
 
-        <div class="section-title">Epidemiological Risk & Public Health Protocols</div>
-        ${diseasesHtml}
+        <div class="section-title">Possible Health Risks</div>
+        ${diseasesHtml || '<p style="font-size: 12px;">None listed.</p>'}
 
-        <div class="section-title">AI Scene Synthesis</div>
+        <div class="section-title">Summary</div>
         <p style="font-size: 12px; color: #334155; background: #fafafa; padding: 12px; border-radius: 6px; border: 1px solid #e5e7eb;">
-            ${data.analysis.summary || 'Environmental hazard verification complete. Prompt municipal remediation recommended to arrest vector proliferation.'}
+            ${esc(data.analysis.summary)}
         </p>
 
         <div class="footer">
-            GeoSick Intelligence Network • Compliant with WHO & Municipal Vector Control Protocols • Generated on-device with zero external data sharing.
+            For information only. It does not replace a doctor or an official inspection.
         </div>
     </body>
     </html>
