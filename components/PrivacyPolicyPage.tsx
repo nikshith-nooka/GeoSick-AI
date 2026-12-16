@@ -23,7 +23,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onBack }) 
                 Privacy Policy & Health Guidelines
               </h1>
               <p className="text-sm text-slate-600">
-                How we protect your health data and keep your information 100% private
+                What GeoSick stores, where it stays and what leaves your device
               </p>
             </div>
           </div>
@@ -48,12 +48,12 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onBack }) 
               <h2>1. On-Device Privacy & Processing</h2>
             </div>
             <p>
-              GeoSick prioritizes your privacy by processing your photos and scans directly on your device whenever possible:
+              GeoSick processes photos and text in your browser:
             </p>
             <ul className="list-disc pl-5 mt-2 space-y-1.5 text-slate-600">
-              <li>Images and audio are checked privately in your browser without permanent cloud storage unless you choose to report an issue to your city council.</li>
+              <li>Photos are scanned in your browser and are not uploaded. Voice input uses your browser's speech service, which may send audio to the browser maker.</li>
               <li>No personal photos, biometric data, or private device details are ever sold or shared with advertisers.</li>
-              <li>Your health checks, water logs, and symptom notes stay safely stored on your device.</li>
+              <li>Health checks, water logs and notes are stored unencrypted in this browser. Anyone who can use this browser profile can read them.</li>
             </ul>
           </section>
 
@@ -86,14 +86,14 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onBack }) 
           <section className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
             <div className="flex items-center gap-2 mb-3 text-slate-900 font-bold text-base">
               <HeartPulseIcon className="w-5 h-5 text-rose-500" />
-              <h2>3. Anonymous Community Health Alerts</h2>
+              <h2>3. What Leaves Your Device</h2>
             </div>
             <p>
-              To help protect neighborhoods against health risks (like dengue outbreaks or dirty water pools), GeoSick shares general community alert summaries.
+              Some features call outside services:
             </p>
             <ul className="list-disc pl-5 mt-2 space-y-1.5 text-slate-600">
-              <li>All reports are 100% anonymous: your name, phone number, and personal home address are never shared.</li>
-              <li>General area trends help notify city cleanup teams to clear standing water or unmanaged waste.</li>
+              <li>Your coordinates go to BigDataCloud (place names) and OpenStreetMap Overpass (nearby hospitals) when you use those features.</li>
+              <li>If the site owner has set up Supabase accounts, your name, email, phone, birth date, place and gender are stored there. History and issues are not. Issues you log are not sent to any authority.</li>
             </ul>
           </section>
 
@@ -101,11 +101,11 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ onBack }) 
           <section className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
             <h2 className="font-bold text-slate-900 text-base mb-2">4. Questions & Support</h2>
             <p className="text-xs sm:text-sm text-slate-600">
-              Have questions about your privacy or data? Contact our team at <span className="font-mono text-blue-600">privacy@geosick.ai</span> or call the National Health Helpline at <span className="font-mono text-blue-600">14416</span>.
+              Have questions about your privacy or data? Open an issue at <a className="text-blue-600 hover:underline" href="https://github.com/nikshith-nooka/GeoSick-AI/issues">github.com/nikshith-nooka/GeoSick-AI</a>. Do not post health details there. For mental health support in India, call Tele-MANAS on <span className="font-mono text-blue-600">14416</span>.
             </p>
             <div className="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
               <span>GeoSick Health & Privacy Policy</span>
-              <span>Updated: September 2026</span>
+              <span>Updated: December 2026</span>
             </div>
           </section>
         </div>
