@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { MunicipalTicket, Page } from '../types';
-import { localDb } from '../services/localSqlDb';
+import { localDb, ownerKey } from '../services/localSqlDb';
 import { exportAuditReportToPrint } from '../services/pdfExportService';
 import { 
   ShieldCheckIcon, 
@@ -26,15 +26,16 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTicket, setSelectedTicket] = useState<MunicipalTicket | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
-  const [newHazardType, setNewHazardType] = useState<string>('Stagnant Water Pool & Aedes Breeding Risk');
-  const [newSeverity, setNewSeverity] = useState<MunicipalTicket['severity']>('Priority 1 (High Vector Risk)');
-  const [newCoordinates, setNewCoordinates] = useState<string>('17.3850° N, 78.4867° E (Ward 12, Hyderabad)');
-  const [newAssignedTeam, setNewAssignedTeam] = useState<string>('Vector Control & Drainage Squad #4');
-  const [newSummary, setNewSummary] = useState<string>('Field officer reported severe stagnation with high mosquito larva density.');
+  const [newHazardType, setNewHazardType] = useState<string>('');
+  const [newSeverity, setNewSeverity] = useState<MunicipalTicket['severity']>('Priority 2 (Moderate Risk)');
+  const [newCoordinates, setNewCoordinates] = useState<string>('');
+  const [newAssignedTeam, setNewAssignedTeam] = useState<string>('');
+  const [newSummary, setNewSummary] = useState<string>('');
+
+  const owner = ownerKey(localDb.getSession() || { phone: '' });
 
   const loadTickets = () => {
-    const list = localDb.getTickets();
-    setTickets([...list]);
+    setTickets(localDb.getTickets().filter(t => t.user_phone === owner));
   };
 
   useEffect(() => {
@@ -61,15 +62,20 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
     const genTicketId = `GEO-INC-${Math.floor(100000 + Math.random() * 900000)}`;
     localDb.createTicket({
       ticket_id: genTicketId,
+      user_phone: owner,
       hazard_type: newHazardType,
       severity: newSeverity,
-      status: 'Dispatched',
-      assigned_team: newAssignedTeam,
+      status: 'Open',
+      assigned_team: newAssignedTeam || 'Not assigned',
       coordinates: newCoordinates,
       summary: newSummary,
       created_at: new Date().toISOString()
     });
     setIsCreateModalOpen(false);
+    setNewHazardType('');
+    setNewCoordinates('');
+    setNewAssignedTeam('');
+    setNewSummary('');
     loadTickets();
   };
 
@@ -85,7 +91,7 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
   });
 
   const countTotal = tickets.length;
-  const countDispatched = tickets.filter(t => t.status === 'Dispatched').length;
+  const countDispatched = tickets.filter(t => t.status === 'Open').length;
   const countInProgress = tickets.filter(t => t.status === 'In-Progress').length;
   const countResolved = tickets.filter(t => t.status === 'Resolved').length;
   const countP1 = tickets.filter(t => t.severity.includes('Priority 1')).length;
@@ -114,10 +120,10 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
               </div>
               <div>
                 <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                  Municipal Incident Command Center
+                  Local Issue Log
                 </h1>
                 <p className="text-sm text-slate-600 mt-0.5">
-                  B2B Environmental Remediation Work Orders, Vector Squad Telemetry & Compliance Audit
+                  Your own notes about local hazards, saved on this device. Nothing is sent to the city: print an issue to report it yourself.
                 </p>
               </div>
             </div>
@@ -129,7 +135,7 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
               className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2"
             >
               <HazardIcon className="w-4 h-4" />
-              + Dispatch New Incident
+              + Log New Issue
             </button>
           </div>
         </div>
@@ -137,34 +143,34 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
         {/* Telemetry Metric Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
           <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
-            <p className="text-xs font-medium text-slate-500">Total Work Orders</p>
+            <p className="text-xs font-medium text-slate-500">Total Issues</p>
             <p className="text-2xl font-bold text-slate-900 mt-1">{countTotal}</p>
             <div className="flex items-center gap-1 mt-1 text-[11px] text-slate-400">
-              <span>Automated & Field</span>
+              <span>Saved on this device</span>
             </div>
           </div>
 
           <div className="bg-white p-4 rounded-xl border border-amber-200/80 bg-amber-50/20 shadow-sm">
-            <p className="text-xs font-medium text-amber-700">🚨 Dispatched (Pending)</p>
+            <p className="text-xs font-medium text-amber-700">Open</p>
             <p className="text-2xl font-bold text-amber-900 mt-1">{countDispatched}</p>
             <div className="flex items-center gap-1 mt-1 text-[11px] text-amber-600 font-medium">
-              <span>Awaiting Field Arrival</span>
+              <span>Not started</span>
             </div>
           </div>
 
           <div className="bg-white p-4 rounded-xl border border-blue-200/80 bg-blue-50/20 shadow-sm">
-            <p className="text-xs font-medium text-blue-700">⚙️ In-Progress Remediation</p>
+            <p className="text-xs font-medium text-blue-700">⚙️ In Progress</p>
             <p className="text-2xl font-bold text-blue-900 mt-1">{countInProgress}</p>
             <div className="flex items-center gap-1 mt-1 text-[11px] text-blue-600 font-medium">
-              <span>Crew Active on Site</span>
+              <span>Set by you</span>
             </div>
           </div>
 
           <div className="bg-white p-4 rounded-xl border border-emerald-200/80 bg-emerald-50/20 shadow-sm">
-            <p className="text-xs font-medium text-emerald-700">✅ Resolved & Sanitized</p>
+            <p className="text-xs font-medium text-emerald-700">✅ Resolved</p>
             <p className="text-2xl font-bold text-emerald-900 mt-1">{countResolved}</p>
             <div className="flex items-center gap-1 mt-1 text-[11px] text-emerald-600 font-medium">
-              <span>{countP1} Priority 1 Mitigated</span>
+              <span>{countP1} of all issues are priority 1</span>
             </div>
           </div>
         </div>
@@ -175,7 +181,7 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
         <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm mb-6 flex flex-col sm:flex-row gap-4 justify-between items-stretch sm:items-center">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-semibold text-slate-500 mr-1">Status:</span>
-            {['All', 'Dispatched', 'In-Progress', 'Resolved'].map((st) => (
+            {['All', 'Open', 'In-Progress', 'Resolved'].map((st) => (
               <button
                 key={st}
                 onClick={() => setFilterStatus(st)}
@@ -193,7 +199,7 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
           <div className="flex items-center gap-3">
             <input
               type="text"
-              placeholder="Search by ID, Ward, Hazard, Squad..."
+              placeholder="Search by ID, place or hazard..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -229,7 +235,7 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
                             : 'bg-amber-100 text-amber-800 animate-pulse'
                         }`}
                       >
-                        {ticket.status === 'Dispatched' ? '🚨 Dispatched' : ticket.status === 'In-Progress' ? '⚙️ In-Progress' : '✅ Resolved'}
+                        {ticket.status === 'Open' ? 'Open' : ticket.status === 'In-Progress' ? '⚙️ In-Progress' : '✅ Resolved'}
                       </span>
                     </div>
 
@@ -283,36 +289,38 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
                           ticketId: ticket.ticket_id,
                           analysis: {
                             hazards: [{ hazard: ticket.hazard_type, description: ticket.summary }],
-                            diseases: [{ name: 'Vector-Borne Pathogen', cause: ticket.hazard_type, precautions: ['Larviciding', 'Drain clearing'] }],
+                            diseases: [],
                             summary: ticket.summary
                           },
+                          coordinates: ticket.coordinates,
                           timestamp: new Date(ticket.created_at).toLocaleString()
                         })
                       }
                       className="text-[11px] font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 px-2.5 py-1.5 rounded-lg shadow-sm transition-all flex items-center gap-1"
                     >
                       <DocumentChartBarIcon className="w-3.5 h-3.5 text-slate-500" />
-                      PDF Log
+                      Print / PDF
                     </button>
 
                     <div className="flex items-center gap-1.5">
                       {ticket.status !== 'Resolved' && (
                         <button
-                          onClick={() => handleUpdateStatus(ticket.ticket_id, ticket.status === 'Dispatched' ? 'In-Progress' : 'Resolved')}
+                          onClick={() => handleUpdateStatus(ticket.ticket_id, ticket.status === 'Open' ? 'In-Progress' : 'Resolved')}
                           className={`text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all shadow-sm ${
-                            ticket.status === 'Dispatched'
+                            ticket.status === 'Open'
                               ? 'bg-blue-600 hover:bg-blue-700 text-white'
                               : 'bg-emerald-600 hover:bg-emerald-700 text-white'
                           }`}
                         >
-                          {ticket.status === 'Dispatched' ? 'Start Remediation' : 'Mark Sanitized'}
+                          {ticket.status === 'Open' ? 'Mark In Progress' : 'Mark Resolved'}
                         </button>
                       )}
 
                       <button
                         onClick={() => handleDeleteTicket(ticket.ticket_id)}
                         className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-all"
-                        title="Delete ticket"
+                        title="Delete issue"
+                        aria-label="Delete issue"
                       >
                         <CloseIcon className="w-4 h-4" />
                       </button>
@@ -325,9 +333,9 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
         ) : (
           <EmptyState
             icon="🎫"
-            title="No Municipal Work Orders Found"
-            subtitle="No incident work orders match your search or filters. Dispatch tickets directly from the Area Hazard Scanner or create a manual work order."
-            actionLabel="+ Dispatch New Ticket"
+            title="No Issues Logged"
+            subtitle="No issues match your search or filters. Save one from a photo scan or add it here."
+            actionLabel="+ Log New Issue"
             onAction={() => setIsCreateModalOpen(true)}
             secondaryActionLabel={onNavigate ? "Scan Area for Hazards" : undefined}
             onSecondaryAction={onNavigate ? () => onNavigate('image-analysis') : undefined}
@@ -342,7 +350,7 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
             <div className="p-5 bg-slate-900 text-white flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <HazardIcon className="w-5 h-5 text-blue-400" />
-                <h3 className="font-bold text-base">Dispatch Municipal Remediation Work Order</h3>
+                <h3 className="font-bold text-base">Log a Local Issue</h3>
               </div>
               <button onClick={() => setIsCreateModalOpen(false)} className="text-slate-400 hover:text-white">
                 <CloseIcon className="w-5 h-5" />
@@ -351,8 +359,8 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
 
             <form onSubmit={handleCreateTicketSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Hazard Classification</label>
-                <input
+                <label className="block text-xs font-semibold text-slate-700 mb-1">What is the issue?</label>
+                <input aria-label="What is the issue?"
                   type="text"
                   required
                   value={newHazardType}
@@ -364,7 +372,7 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">Priority Severity</label>
-                  <select
+                  <select aria-label="Priority Severity"
                     value={newSeverity}
                     onChange={(e) => setNewSeverity(e.target.value as any)}
                     className="w-full text-xs p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"
@@ -376,10 +384,9 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">Assigned Response Team</label>
-                  <input
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Who is handling it? (optional)</label>
+                  <input aria-label="Who is handling it? (optional)"
                     type="text"
-                    required
                     value={newAssignedTeam}
                     onChange={(e) => setNewAssignedTeam(e.target.value)}
                     className="w-full text-xs p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none"
@@ -388,8 +395,8 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Telemetry Coordinates & Ward</label>
-                <input
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Where is it?</label>
+                <input aria-label="Where is it?"
                   type="text"
                   required
                   value={newCoordinates}
@@ -399,8 +406,8 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Field Summary / Instructions</label>
-                <textarea
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Details</label>
+                <textarea aria-label="Details"
                   rows={3}
                   required
                   value={newSummary}
@@ -421,7 +428,7 @@ export const MunicipalTicketsPage: React.FC<MunicipalTicketsPageProps> = ({ onBa
                   type="submit"
                   className="px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-sm"
                 >
-                  Confirm Dispatch
+                  Save Issue
                 </button>
               </div>
             </form>
