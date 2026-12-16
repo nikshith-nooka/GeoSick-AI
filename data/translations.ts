@@ -50,7 +50,7 @@ export const translations: Translations = {
     'what_today': { 'en-US': 'What would you like to do today?', 'hi-IN': 'आज आप क्या करना चाहेंगे?', 'te-IN': 'ఈరోజు మీరు ఏమి చేయాలనుకుంటున్నారు?' },
     'local_health_briefing': { 'en-US': 'Local Health Briefing', 'hi-IN': 'स्थानीय स्वास्थ्य ब्रीफिंग', 'te-IN': 'స్థానిక ఆరోగ్య సమాచారం' },
     'fetching_location': { 'en-US': 'Fetching your location...', 'hi-IN': 'आपकी स्थिति प्राप्त कर रहा है...', 'te-IN': 'మీ స్థానాన్ని గుర్తిస్తోంది...' },
-    'view_full_forecast': { 'en-US': 'View Full Forecast →', 'hi-IN': 'पूर्ण पूर्वानुमान देखें →', 'te-IN': 'పూర్తి సూచన చూడండి →' },
+    'view_full_forecast': { 'en-US': 'View Briefing →', 'hi-IN': 'पूर्ण पूर्वानुमान देखें →', 'te-IN': 'పూర్తి సూచన చూడండి →' },
     'hydration_tracker': { 'en-US': 'Hydration Tracker', 'hi-IN': 'हाइड्रेशन ट्रैकर', 'te-IN': 'హైడ్రేషన్ ట్రాకర్' },
     'log_water_cta': { 'en-US': 'Log Water →', 'hi-IN': 'पानी लॉग करें →', 'te-IN': 'నీరు నమోదు చేయండి →' },
     'activity_7_day': { 'en-US': 'Your 7-Day Activity', 'hi-IN': 'आपकी 7-दिवसीय गतिविधि', 'te-IN': 'మీ 7 రోజుల కార్యాచరణ' },
@@ -61,16 +61,16 @@ export const translations: Translations = {
     'area_scan': { 'en-US': 'Area Scan', 'hi-IN': 'क्षेत्र स्कैन', 'te-IN': 'ఏరియా స్కాన్' },
     'area_scan_desc': { 'en-US': 'Analyze surroundings for risks', 'hi-IN': 'जोखिमों के लिए परिवेश का विश्लेषण करें', 'te-IN': 'ప్రమాదాల కోసం పరిసరాలను విశ్లేషించండి' },
     'symptom_checker': { 'en-US': 'Symptom Checker', 'hi-IN': 'लक्षण परीक्षक', 'te-IN': 'లక్షణాల తనిఖీ' },
-    'symptom_checker_desc': { 'en-US': 'Get AI-driven insights', 'hi-IN': 'एआई-संचालित अंतर्दृष्टि प्राप्त करें', 'te-IN': 'AI-ఆధారిత అంతర్దృష్టులను పొందండి' },
-    'script_reader': { 'en-US': 'Script Reader', 'hi-IN': 'स्क्रिप्ट रीडर', 'te-IN': 'స్క్రిప్ట్ రీడర్' },
-    'script_reader_desc': { 'en-US': 'Interpret prescriptions easily', 'hi-IN': 'नुस्खे की आसानी से व्याख्या करें', 'te-IN': 'ప్రిస్క్రిప్షన్లను సులభంగా అర్థం చేసుకోండి' },
+    'symptom_checker_desc': { 'en-US': 'Check for warning signs', 'hi-IN': 'चेतावनी के संकेत जांचें', 'te-IN': 'హెచ్చరిక సంకేతాలను తనిఖీ చేయండి' },
+    'script_reader': { 'en-US': 'Prescription Notes', 'hi-IN': 'नुस्खा नोट्स', 'te-IN': 'ప్రిస్క్రిప్షన్ నోట్స్' },
+    'script_reader_desc': { 'en-US': 'List medicines from your prescription', 'hi-IN': 'अपने नुस्खे की दवाएं लिखें', 'te-IN': 'మీ ప్రిస్క్రిప్షన్‌లోని మందులను రాసుకోండి' },
     'mind_check': { 'en-US': 'Mind Check', 'hi-IN': 'माइंड चेक', 'te-IN': 'మైండ్ చెక్' },
     'mind_check_desc': { 'en-US': 'Reflect on your well-being', 'hi-IN': 'अपनी भलाई पर चिंतन करें', 'te-IN': 'మీ శ్రేయస్సును ప్రతిబింబించండి' },
     'water_log': { 'en-US': 'Water Log', 'hi-IN': 'पानी का लॉग', 'te-IN': 'వాటర్ లాగ్' },
     'water_log_desc': { 'en-US': 'Track your daily intake', 'hi-IN': 'अपने दैनिक सेवन को ट्रैक करें', 'te-IN': 'మీ రోజువారి వినియోగాన్ని ట్రాక్ చేయండి' },
 
     // Symptom Checker Specific
-    'symptom_checker_title': { 'en-US': 'AI Symptom Checker', 'hi-IN': 'एआई लक्षण परीक्षक', 'te-IN': 'AI లక్షణాల తనిఖీ' },
+    'symptom_checker_title': { 'en-US': 'Symptom Checker', 'hi-IN': 'लक्षण परीक्षक', 'te-IN': 'లక్షణాల తనిఖీ' },
     'symptom_disclaimer_short': { 'en-US': 'This is not a medical diagnosis. Always consult a healthcare professional for advice.', 'hi-IN': 'यह एक चिकित्सा निदान नहीं है। सलाह के लिए हमेशा स्वास्थ्य देखभाल पेशेवर से परामर्श करें।', 'te-IN': 'ఇది వైద్య నిర్ధారణ కాదు. సలహా కోసం ఎల్లప్పుడూ ఆరోగ్య నిపుణుడిని సంప్రదించండి.' },
     'symptom_describe_label': { 'en-US': 'Describe your symptoms', 'hi-IN': 'अपने लक्षणों का वर्णन करें', 'te-IN': 'మీ లక్షణాలను వివరించండి' },
     'symptom_describe_detail': { 'en-US': 'Be as detailed as possible. Include when they started.', 'hi-IN': 'जितना संभव हो उतना विस्तृत रहें। बताएं कि वे कब शुरू हुए।', 'te-IN': 'సాధ్యమైనంత వివరంగా ఉండండి. అవి ఎప్పుడు ప్రారంభమయ్యాయో పేర్కొనండి.' },
@@ -149,10 +149,22 @@ export const translations: Translations = {
     'coping_strategies_label': { 'en-US': 'Helpful Coping Strategies', 'hi-IN': 'सहायक मुकाबला रणनीतियां', 'te-IN': 'సహాయకరమైన కోపింగ్ వ్యూహాలు' },
 
     // ChatBot Additional
-    'chatbot_welcome': { 'en-US': 'Hello! I am GeoSick Pro. How can I help you with your health today?', 'hi-IN': 'नमस्ते! मैं जियोसिक प्रो हूँ। आज मैं आपके स्वास्थ्य में कैसे मदद कर सकता हूँ?', 'te-IN': 'నమస్కారం! నేను GeoSick Pro. ఈరోజు మీ ఆరోగ్యానికి నేను ఎలా సహాయపడగలను?' },
+    'chatbot_welcome': { 'en-US': 'Hello! I am the GeoSick helper. I can open a tool for you or share basic health tips. In an emergency, call 108 or 112.', 'hi-IN': 'नमस्ते! मैं जियोसिक प्रो हूँ। आज मैं आपके स्वास्थ्य में कैसे मदद कर सकता हूँ?', 'te-IN': 'నమస్కారం! నేను GeoSick Pro. ఈరోజు మీ ఆరోగ్యానికి నేను ఎలా సహాయపడగలను?' },
     'chatbot_analyzing': { 'en-US': 'Analyzing your request...', 'hi-IN': 'आपके अनुरोध का विश्लेषण किया जा रहा है...', 'te-IN': 'మీ అభ్యర్థనను విశ్లేషిస్తోంది...' },
     'chatbot_error': { 'en-US': 'Sorry, I encountered an error. Please try again.', 'hi-IN': 'क्षमा करें, मुझे एक त्रुटि मिली। कृपया पुन: प्रयास करें।', 'te-IN': 'క్షమించండి, నాకు ఒక దోషం ఎదురైంది. దయచేసి మళ్లీ ప్రయత్నించండి.' },
     'stop': { 'en-US': 'Stop', 'hi-IN': 'रुकें', 'te-IN': 'ఆపు' },
     'mute': { 'en-US': 'Mute', 'hi-IN': 'म्यूट', 'te-IN': 'మ్యూట్' },
     'unmute': { 'en-US': 'Unmute', 'hi-IN': 'अनम्यूट', 'te-IN': 'అన్‌మ్యూట్' },
+
+    // Profile page
+    'personal_details': { 'en-US': 'Personal Details', 'hi-IN': 'व्यक्तिगत विवरण', 'te-IN': 'వ్యక్తిగత వివరాలు' },
+    'edit_profile': { 'en-US': 'Edit Profile', 'hi-IN': 'प्रोफ़ाइल संपादित करें', 'te-IN': 'ప్రొఫైల్ సవరించండి' },
+    'save_changes': { 'en-US': 'Save Changes', 'hi-IN': 'बदलाव सहेजें', 'te-IN': 'మార్పులను సేవ్ చేయండి' },
+    'cancel': { 'en-US': 'Cancel', 'hi-IN': 'रद्द करें', 'te-IN': 'రద్దు చేయండి' },
+    'full_name': { 'en-US': 'Full Name', 'hi-IN': 'पूरा नाम', 'te-IN': 'పూర్తి పేరు' },
+    'email_address': { 'en-US': 'Email Address', 'hi-IN': 'ईमेल पता', 'te-IN': 'ఈమెయిల్ చిరునామా' },
+    'phone_number': { 'en-US': 'Phone Number', 'hi-IN': 'फ़ोन नंबर', 'te-IN': 'ఫోన్ నంబర్' },
+    'dob': { 'en-US': 'Date of Birth', 'hi-IN': 'जन्म तिथि', 'te-IN': 'పుట్టిన తేదీ' },
+    'place': { 'en-US': 'Place', 'hi-IN': 'स्थान', 'te-IN': 'ప్రదేశం' },
+    'gender': { 'en-US': 'Gender', 'hi-IN': 'लिंग', 'te-IN': 'లింగం' },
 };
