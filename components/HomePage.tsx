@@ -66,13 +66,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onLoginClick, onAboutClick, 
             <div className="w-full max-w-6xl mx-auto px-4 mb-12 animate-fade-in-up">
               <div className="text-center mb-8">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 border border-blue-200">
-                  Easy & Reliable Health Tools
+                  Simple Health Tools
                 </span>
                 <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-2">
                   Everything You Need to Stay Healthy & Safe
                 </h2>
                 <p className="text-slate-600 text-sm max-w-xl mx-auto mt-1">
-                  Check symptoms, scan health concerns, track local air and water quality, and get help fast.
+                  Check symptoms, try an experimental photo scan, log water and find help nearby.
                 </p>
               </div>
 
@@ -93,7 +93,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onLoginClick, onAboutClick, 
                       Scan Skin & Photos
                     </h3>
                     <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                      Take a photo of a rash, skin spot, or medicine label to get instant, private guidance.
+                      Try an experimental image model on a photo of skin or your surroundings. It is often wrong, so ask a doctor.
                     </p>
                   </div>
                   <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-600">
@@ -137,13 +137,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onLoginClick, onAboutClick, 
                       <div className="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center group-hover:scale-110 transition-transform">
                         <GlobeIcon className="w-6 h-6" />
                       </div>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">Live 3D Map</span>
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">3D Map</span>
                     </div>
                     <h3 className="text-base font-bold text-slate-900 group-hover:text-amber-600 transition-colors">
                       Local Health Map
                     </h3>
                     <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                      Explore an interactive globe to see local illnesses, air quality, and water safety near your area.
+                      Explore an interactive globe with general health guidance and nearby hospitals.
                     </p>
                   </div>
                   <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-amber-600">
@@ -165,14 +165,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onLoginClick, onAboutClick, 
                       <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-700">Take Action</span>
                     </div>
                     <h3 className="text-base font-bold text-slate-900 group-hover:text-teal-600 transition-colors">
-                      Fix Neighborhood Issues
+                      Log Neighborhood Issues
                     </h3>
                     <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-                      Report dirty tap water, open garbage, or stagnant water to get municipal workers to clean it up.
+                      Keep a record of dirty water, garbage or standing water, and print it to report it yourself.
                     </p>
                   </div>
                   <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-teal-600">
-                    <span>Report an Issue</span>
+                    <span>Log an Issue</span>
                     <span>→</span>
                   </div>
                 </div>
