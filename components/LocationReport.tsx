@@ -82,7 +82,7 @@ export const LocationReport: React.FC<LocationReportProps> = ({ result, imageUrl
         setFindStatus('success');
     } catch (error: any) {
         console.error("Facility finding error:", error);
-        setFindError("Could not find facilities. The AI model might be busy or unavailable.");
+        setFindError("Could not reach the map service. Please try again.");
         setFindStatus('error');
         onFacilitiesFound([]);
     }
@@ -160,7 +160,7 @@ export const LocationReport: React.FC<LocationReportProps> = ({ result, imageUrl
                 <BuildingOfficeIcon className="w-8 h-8 text-blue-500"/>
                 <div>
                     <h4 className="text-lg font-bold text-slate-800">Nearby Health Resources</h4>
-                    <p className="text-slate-500 text-sm">Find verified facilities near this location</p>
+                    <p className="text-slate-500 text-sm">From OpenStreetMap. Call before you go.</p>
                 </div>
             </div>
 
@@ -169,12 +169,12 @@ export const LocationReport: React.FC<LocationReportProps> = ({ result, imageUrl
                     onClick={handleFindFacilities}
                     className="w-full mt-4 bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-xl flex items-center justify-center transition-all shadow-md active:scale-95"
                 >
-                    Find Verified Facilities
+                    Find Facilities
                 </button>
             )}
 
             <div className="mt-4">
-                {findStatus === 'loading' && <div className="flex flex-col items-center justify-center py-8 text-slate-600"><LoadingSpinner /><p className="mt-3 text-sm font-semibold">Scanning real-world map data...</p></div>}
+                {findStatus === 'loading' && <div className="flex flex-col items-center justify-center py-8 text-slate-600"><LoadingSpinner /><p className="mt-3 text-sm font-semibold">Searching OpenStreetMap...</p></div>}
                 {findStatus === 'error' && (
                     <div className="text-center p-3 bg-red-50 rounded-md">
                         <p className="text-sm text-red-600">{findError}</p>
@@ -185,7 +185,7 @@ export const LocationReport: React.FC<LocationReportProps> = ({ result, imageUrl
                 {findStatus === 'success' && (
                     facilities.length > 0 ? (
                         <div className="space-y-3 animate-fade-in">
-                            <h3 className="font-semibold text-slate-700">Verified Facilities Found ({facilities.length}):</h3>
+                            <h3 className="font-semibold text-slate-700">Facilities listed on OpenStreetMap ({facilities.length}):</h3>
                             <ul className="divide-y divide-slate-200 border rounded-xl overflow-hidden shadow-sm max-h-72 overflow-y-auto">
                                 {facilities.map((facility, index) => {
                                     const directionsUrl = facility.url || `https://www.google.com/maps/dir/?api=1&destination=${facility.lat},${facility.lng}`;
@@ -225,8 +225,8 @@ export const LocationReport: React.FC<LocationReportProps> = ({ result, imageUrl
                         </div>
                     ) : (
                         <div className="p-6 mt-4 bg-yellow-50 border border-yellow-200 text-yellow-800 animate-fade-in text-center rounded-xl" role="alert">
-                            <p className="font-bold">No Verified Facilities Found</p>
-                            <p className="text-sm">We couldn't find any medical facilities in this exact radius from recent data.</p>
+                            <p className="font-bold">No Facilities Found</p>
+                            <p className="text-sm">OpenStreetMap lists none within 6 km of this point.</p>
                             <button onClick={handleFindFacilities} className="text-sm mt-3 bg-yellow-200/50 hover:bg-yellow-200 py-1.5 px-4 rounded-lg font-bold transition-all">
                                 Try Search Again
                             </button>
