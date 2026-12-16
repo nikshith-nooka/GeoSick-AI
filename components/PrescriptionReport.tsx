@@ -4,11 +4,12 @@ import { findFacilitiesByCoordinates } from '../services/aiService';
 import { PrecautionIcon, SummaryIcon, BuildingOfficeIcon, DirectionsIcon, CrosshairsIcon, MapIcon, ChevronRightIcon } from './icons';
 import { LoadingSpinner } from './LoadingSpinner';
 import { useI18n } from './I18n';
-import { LowConfidenceAlert } from './LowConfidenceAlert';
 
 interface PrescriptionReportProps {
   result: PrescriptionAnalysisResult;
   imageUrl: string;
+  /** Called when the user ticks the box to say the list matches the paper prescription. */
+  onConfirm?: (medicines: PrescriptionAnalysisResult['medicines']) => void;
 }
 
 const getDistanceInKm = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
@@ -25,7 +26,7 @@ const getDistanceInKm = (lat1: number, lon1: number, lat2: number, lon2: number)
     return R * c;
 };
 
-export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, imageUrl }) => {
+export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, imageUrl, onConfirm }) => {
   const { t } = useI18n();
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [findStatus, setFindStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
@@ -73,7 +74,7 @@ export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, 
             setFacilities(nearbyFacilities);
             setFindStatus('success');
         } catch (error) {
-            setFindError(t('chatbot_error'));
+            setFindError('Could not reach the map service. Use the map link above.');
             setFindStatus('error');
         }
       },
@@ -92,10 +93,6 @@ export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, 
     return `https://www.google.com/maps/search/pharmacy+near+me`;
   };
 
-  const confidence = result?.confidenceScore || 0.89;
-  const isLowConfidence = result?.lowConfidenceWarning || confidence < 0.70;
-  const confidencePercent = Math.round(confidence * 100);
-
   return (
     <div className="bg-white rounded-lg shadow-sm border border-slate-200/80 p-6 animate-fade-in space-y-6">
         {/* Confidence & Accuracy Header */}
@@ -104,10 +101,10 @@ export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, 
                 <span className="text-lg">💊</span>
                 <div>
                     <span className="text-[11px] uppercase tracking-wider text-slate-400 font-bold block">
-                        Prescription Read Score
+                        Your medicine list
                     </span>
                     <span className="text-sm font-bold text-emerald-400">
-                        {confidencePercent}% Match Accuracy
+                        {editableMedicines.length === 0 ? 'Nothing added yet' : 'Typed by you'}
                     </span>
                 </div>
             </div>
@@ -118,13 +115,6 @@ export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, 
                 </span>
             </div>
         </div>
-
-        {isLowConfidence && (
-            <LowConfidenceAlert 
-                confidenceScore={confidence}
-                reason="The handwriting was hard to read in some spots. Please double-check the medicine names below."
-            />
-        )}
 
         {imageUrl && <img src={imageUrl} alt="Uploaded Prescription" className="rounded-lg w-full max-h-72 object-contain border border-slate-200 bg-slate-50" />}
 
@@ -145,7 +135,7 @@ export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, 
                     <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a2 2 0 00-1.96 1.414l-.477 2.387a2 2 0 00.547 1.022l2.387 2.387a2 2 0 001.022.547l2.387.477a2 2 0 001.96-1.414l.477-2.387a2 2 0 00-.547-1.022l-2.387-2.387zM5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01" /></svg>
                     {t('medicines_label')}
                     <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">
-                        {editableMedicines.length} Detected
+                        {editableMedicines.length} Added
                     </span>
                 </h3>
                 <button
@@ -160,18 +150,20 @@ export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, 
             {/* Quick Add Medicine Form */}
             {isAddingMed && (
                 <div className="mb-4 p-4 bg-blue-50/70 border border-blue-200 rounded-2xl space-y-3 animate-fade-in">
-                    <p className="text-xs font-bold text-blue-900 uppercase">Manual Prescription Entry (Add Missed Item)</p>
+                    <p className="text-xs font-bold text-blue-900 uppercase">Copy the medicine from your prescription</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input
                             type="text"
-                            placeholder="Medicine Name (e.g. Azithromycin 500mg)"
+                            aria-label="Medicine name and strength"
+                            placeholder="Medicine name and strength"
                             value={newMedName}
                             onChange={(e) => setNewMedName(e.target.value)}
                             className="text-xs p-2.5 rounded-xl border border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
                         <input
                             type="text"
-                            placeholder="Dosage & Frequency (e.g. 1 tab daily for 3 days)"
+                            aria-label="Dosage and frequency"
+                            placeholder="Dosage and frequency, as written"
                             value={newMedDosage}
                             onChange={(e) => setNewMedDosage(e.target.value)}
                             className="text-xs p-2.5 rounded-xl border border-blue-200 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -185,10 +177,11 @@ export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, 
                                 ...prev,
                                 {
                                     name: newMedName.trim(),
-                                    dosage: newMedDosage.trim() || 'As directed by physician',
+                                    dosage: newMedDosage.trim() || 'Dosage not entered',
                                     isUserVerified: true
                                 }
                             ]);
+                            setIsVerifiedByPatient(false);
                             setNewMedName('');
                             setNewMedDosage('');
                             setIsAddingMed(false);
@@ -235,7 +228,8 @@ export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, 
                                         setEditableMedicines(prev => prev.filter((_, i) => i !== index));
                                     }}
                                     className="text-xs text-red-500 hover:text-red-700 hover:bg-red-50 p-2 rounded-lg transition-colors"
-                                    title="Remove misread or incorrect medicine"
+                                    title="Remove this medicine"
+                                    aria-label="Remove this medicine"
                                >
                                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                </button>
@@ -244,7 +238,7 @@ export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, 
                     ))
                 ) : (
                     <div className="text-center py-8 border-2 border-dashed border-slate-200 rounded-lg">
-                        <p className="text-sm text-slate-500 italic">No medicines in prescription. Click "+ Add Medication" above to add.</p>
+                        <p className="text-sm text-slate-500 italic">No medicines yet. Click "+ Add Medication" above and copy them from your prescription.</p>
                     </div>
                 )}
             </div>
@@ -255,7 +249,11 @@ export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, 
                     <input
                         type="checkbox"
                         checked={isVerifiedByPatient}
-                        onChange={(e) => setIsVerifiedByPatient(e.target.checked)}
+                        disabled={editableMedicines.length === 0}
+                        onChange={(e) => {
+                            setIsVerifiedByPatient(e.target.checked);
+                            if (e.target.checked) onConfirm?.(editableMedicines);
+                        }}
                         className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                     />
                     <div>
@@ -265,7 +263,7 @@ export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, 
                         <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
                             {isVerifiedByPatient
                                 ? 'You confirmed that these medicines match your doctor’s paper prescription.'
-                                : 'Doctor handwriting can be tricky! Please check the names and dosages above, edit if anything looks off, and tick this box.'
+                                : 'Check every name and dosage against the paper prescription, then tick this box to save the list to your history.'
                             }
                         </p>
                     </div>
@@ -368,6 +366,7 @@ export const PrescriptionReport: React.FC<PrescriptionReportProps> = ({ result, 
                 )}
                 {findStatus === 'success' && (
                     <div className="space-y-4 animate-fade-in">
+                        {facilities.length === 0 && <p className="text-sm text-slate-600">OpenStreetMap lists none within 6 km. Use the map link above.</p>}
                         <ul className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden shadow-sm">
                             {facilities.map((facility, index) => {
                                 const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${facility.lat},${facility.lng}`;
