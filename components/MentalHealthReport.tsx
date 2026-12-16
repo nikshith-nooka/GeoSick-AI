@@ -2,6 +2,7 @@ import React from 'react';
 import type { MentalHealthResult } from '../types';
 import { SummaryIcon, HazardIcon, ShieldCheckIcon, BrainCircuitIcon } from './icons';
 import { useI18n } from './I18n';
+import { TELE_MANAS, VANDREVALA } from '../services/redFlags';
 
 interface MentalHealthReportProps {
   result: MentalHealthResult;
@@ -11,8 +12,6 @@ export const MentalHealthReport: React.FC<MentalHealthReportProps> = ({ result }
   const { t } = useI18n();
   const potentialConcerns = result.potentialConcerns || [];
   const copingStrategies = result.copingStrategies || [];
-  const confidence = result.confidenceScore || 0.85;
-  const confidencePercent = Math.round(confidence * 100);
 
   return (
     <div className="bg-white rounded-lg shadow-sm border border-slate-200/80 p-6 animate-fade-in space-y-6">
@@ -26,27 +25,27 @@ export const MentalHealthReport: React.FC<MentalHealthReportProps> = ({ result }
                             Immediate Emotional Crisis Support Is Here For You
                         </h4>
                         <p className="text-xs text-red-100">
-                            You do not have to carry this alone. Free, confidential clinical counselors are standing by 24 hours a day.
+                            You do not have to carry this alone. Free, confidential support is available 24 hours a day in India.
                         </p>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                     <a
-                        href="tel:08046110007"
+                        href={`tel:${TELE_MANAS}`}
                         className="flex items-center justify-between p-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 transition-all text-left"
                     >
                         <div>
-                            <span className="text-xs font-bold block text-white">NIMHANS Tele-MANAS</span>
+                            <span className="text-xs font-bold block text-white">Tele-MANAS</span>
                             <span className="text-[11px] text-red-100">Govt. of India 24x7 Helpline</span>
                         </div>
                         <span className="text-xs font-mono font-bold bg-white text-red-700 px-2.5 py-1 rounded-lg">
-                            080-46110007
+                            {TELE_MANAS}
                         </span>
                     </a>
 
                     <a
-                        href="tel:18602662345"
+                        href={`tel:${VANDREVALA.replace(/ /g, '')}`}
                         className="flex items-center justify-between p-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/30 transition-all text-left"
                     >
                         <div>
@@ -54,7 +53,7 @@ export const MentalHealthReport: React.FC<MentalHealthReportProps> = ({ result }
                             <span className="text-[11px] text-red-100">Multilingual Crisis Counsel</span>
                         </div>
                         <span className="text-xs font-mono font-bold bg-white text-red-700 px-2.5 py-1 rounded-lg">
-                            1860-2662-345
+                            {VANDREVALA}
                         </span>
                     </a>
                 </div>
@@ -70,9 +69,6 @@ export const MentalHealthReport: React.FC<MentalHealthReportProps> = ({ result }
                         <p className="mt-1 text-sm text-indigo-700">{result.summary || 'Summary unavailable.'}</p>
                     </div>
                 </div>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 flex-shrink-0">
-                    Sentiment Match: {confidencePercent}%
-                </span>
             </div>
         </div>
 
@@ -133,7 +129,7 @@ export const MentalHealthReport: React.FC<MentalHealthReportProps> = ({ result }
                 ⚠️ Mental Health Screening & Crisis Notice
             </p>
             <p className="leading-relaxed text-amber-900/90">
-                {result.disclaimer || 'This conversational sentiment screening provides cognitive self-reflection and coping pointers. It is NOT psychiatric diagnosis, psychotherapy, or clinical suicide risk assessment. In an acute emergency, please contact 108 or Tele-MANAS (080-46110007) immediately.'}
+                {result.disclaimer || 'This conversational sentiment screening provides cognitive self-reflection and coping pointers. It is NOT psychiatric diagnosis, psychotherapy, or clinical suicide risk assessment. In an acute emergency, please contact 108 or Tele-MANAS (14416) immediately.'}
             </p>
         </div>
     </div>
