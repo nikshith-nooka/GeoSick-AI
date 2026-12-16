@@ -32,7 +32,7 @@ const safeRender = (val: any): string => {
     if (typeof val === 'string') return val;
     if (val === null || val === undefined) return '';
     if (typeof val === 'object') {
-        return val.name || val.area || val.address || val.cityName || 'Verified Facility';
+        return val.name || val.area || val.address || val.cityName || 'Facility';
     }
     return String(val);
 };
@@ -48,11 +48,6 @@ export const CheckupPage: React.FC<CheckupPageProps> = ({ onBack }) => {
     
     const [geocodingStatus, setGeocodingStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
     const [verifiedAddress, setVerifiedAddress] = useState<string | null>(null);
-
-    const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLScm-X_W_v_X_X_X_X_X/viewform"; // Placeholder if I can't extract the exact one, but user provided one.
-    // User provided: https://docs.google.com/forms/d/1KtAYRgp5rViHm2Q7HiCqZ1ImT0EeLw2UdO2Gwf0Lk6k/edit?usp=forms_home&ouid=107166609287255598365&ths=true
-    // Cleaned for public use: https://docs.google.com/forms/d/e/1FAIpQLSf_X_X_X/viewform or just the link they gave.
-    const APPOINTMENT_FORM_URL = "https://docs.google.com/forms/d/1KtAYRgp5rViHm2Q7HiCqZ1ImT0EeLw2UdO2Gwf0Lk6k/viewform";
 
     const resetLocationState = () => {
         setFacilities([]);
@@ -82,7 +77,7 @@ export const CheckupPage: React.FC<CheckupPageProps> = ({ onBack }) => {
             setFacilities(sortedByDistance);
             setLocationStatus('success');
         } catch (error: any) {
-            setLocationError("Unable to retrieve real-time hospital data. Please try another search.");
+            setLocationError("Could not reach the map service. Please try again.");
             setLocationStatus('error');
         }
     };
@@ -112,7 +107,7 @@ export const CheckupPage: React.FC<CheckupPageProps> = ({ onBack }) => {
             const coords = await geocodeLocation(manualLocationInput);
             await findAndSetFacilities(coords);
         } catch (error) {
-            setLocationError("Could not pinpoint that location. Try a more specific address.");
+            setLocationError("That place is not in the built-in list of major cities. Use your current location or a nearby major city.");
             setLocationStatus('error');
         }
     };
@@ -137,7 +132,7 @@ export const CheckupPage: React.FC<CheckupPageProps> = ({ onBack }) => {
                         <BuildingOfficeIcon className="w-10 h-10 text-blue-500"/>
                         <div>
                             <h2 className="text-2xl font-bold text-slate-800">{t('community_resources_title')}</h2>
-                            <p className="text-slate-500 text-sm">Searching any location for nearest medical facilities</p>
+                            <p className="text-slate-500 text-sm">Hospitals, clinics and pharmacies within 6 km, from OpenStreetMap</p>
                         </div>
                     </div>
                      <div className="mt-4 border-t border-slate-200 pt-4 space-y-4">
@@ -146,7 +141,7 @@ export const CheckupPage: React.FC<CheckupPageProps> = ({ onBack }) => {
                                 type="text"
                                 value={manualLocationInput}
                                 onChange={(e) => setManualLocationInput(e.target.value)}
-                                placeholder="Search city, address, or country..."
+                                placeholder="Search a major city..."
                                 className="flex-grow block w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
                             />
                             <button type="submit" className="bg-blue-500 hover:bg-blue-600 text-white font-semibold p-2.5 rounded-xl transition-all shadow-md active:scale-95">
@@ -161,7 +156,7 @@ export const CheckupPage: React.FC<CheckupPageProps> = ({ onBack }) => {
                     <div className="mt-6 flex-grow">
                         {locationStatus === 'fetching_gps' && <div className="flex flex-col items-center justify-center py-12 text-slate-500"><LoadingSpinner /><span className="mt-4 font-semibold">Accessing GPS...</span></div>}
                         {locationStatus === 'geocoding' && <div className="flex flex-col items-center justify-center py-12 text-slate-500"><LoadingSpinner /><span className="mt-4 font-semibold">Locating search area...</span></div>}
-                        {locationStatus === 'finding_facilities' && <div className="flex flex-col items-center justify-center py-12 text-slate-500"><LoadingSpinner /><span className="mt-4 font-semibold text-center">Scanning REAL-WORLD Maps data...</span></div>}
+                        {locationStatus === 'finding_facilities' && <div className="flex flex-col items-center justify-center py-12 text-slate-500"><LoadingSpinner /><span className="mt-4 font-semibold text-center">Searching OpenStreetMap...</span></div>}
                         
                         {locationStatus === 'success' && facilities.length > 0 && (
                             <div className="space-y-4 animate-fade-in">
@@ -194,8 +189,8 @@ export const CheckupPage: React.FC<CheckupPageProps> = ({ onBack }) => {
                         )}
                         {locationStatus === 'success' && facilities.length === 0 && (
                              <div className="text-center p-12 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
-                                <p className="text-slate-500 font-bold">No verified facilities found in this area.</p>
-                                <p className="text-sm text-slate-400 mt-2">Try searching for a larger city or broader address.</p>
+                                <p className="text-slate-500 font-bold">OpenStreetMap lists no facilities within 6 km.</p>
+                                <p className="text-sm text-slate-400 mt-2">Try another city.</p>
                             </div>
                         )}
                         {locationStatus === 'error' && (
@@ -221,9 +216,9 @@ export const CheckupPage: React.FC<CheckupPageProps> = ({ onBack }) => {
                         <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mb-4">
                             <LinkIcon className="w-8 h-8" />
                         </div>
-                        <h3 className="text-xl font-bold text-slate-800 mb-2">Official Appointment Form</h3>
+                        <h3 className="text-xl font-bold text-slate-800 mb-2">Appointment Request Form</h3>
                         <p className="text-slate-600 mb-6 max-w-xs">
-                            Please fill out our official Google Form to schedule your personalized health checkup and consultation.
+                            This opens a Google Form outside the app. Do not use it for urgent problems.
                         </p>
                         
                         <a 
@@ -237,7 +232,7 @@ export const CheckupPage: React.FC<CheckupPageProps> = ({ onBack }) => {
                         </a>
                         
                         <p className="mt-4 text-xs text-slate-400">
-                            You will be redirected to Google Forms to complete your request securely.
+                            What you enter there goes to Google and the form owner.
                         </p>
                     </div>
                 </div>
