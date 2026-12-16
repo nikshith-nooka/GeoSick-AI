@@ -145,7 +145,7 @@ export const AlertsPage: React.FC = () => {
             <div className="space-y-8">
                 {localAlerts.length > 0 && (
                     <section>
-                        <h2 className="text-xl font-bold text-slate-800 mb-4">Local Alerts</h2>
+                        <h2 className="text-xl font-bold text-slate-800 mb-4">For Your Area</h2>
                         <div className="space-y-4">
                             {localAlerts.map(alert => <AlertCard key={alert.id} alert={alert} />)}
                         </div>
@@ -153,7 +153,7 @@ export const AlertsPage: React.FC = () => {
                 )}
                  {globalAlerts.length > 0 && (
                     <section>
-                        <h2 className="text-xl font-bold text-slate-800 mb-4">Global Alerts</h2>
+                        <h2 className="text-xl font-bold text-slate-800 mb-4">General Advice</h2>
                         <div className="space-y-4">
                             {globalAlerts.map(alert => <AlertCard key={alert.id} alert={alert} />)}
                         </div>
@@ -171,9 +171,9 @@ export const AlertsPage: React.FC = () => {
                         <BellIcon className="w-10 h-10 text-slate-500" />
                         <div>
                             <h1 className="text-3xl md:text-4xl font-bold text-slate-800 tracking-tight">
-                                Live Health Alerts
+                                Health Advisories
                             </h1>
-                            <p className="text-slate-600">The latest public health updates from around the world.</p>
+                            <p className="text-slate-600">General advice built into the app. It is not live: open the linked official sources for current alerts.</p>
                         </div>
                     </div>
                      <div className="mt-4 flex justify-between items-center bg-slate-100 p-2 rounded-lg">
