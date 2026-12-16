@@ -14,15 +14,6 @@ interface PrescriptionAnalysisPageProps {
   onAnalysisComplete: (item: Omit<ActivityLogItem, 'id' | 'timestamp' | 'userPhone'>) => void;
 }
 
-const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = () => resolve((reader.result as string).split(',')[1]);
-        reader.onerror = error => reject(error);
-    });
-};
-
 export const PrescriptionAnalysisPage: React.FC<PrescriptionAnalysisPageProps> = ({ onBack, onAnalysisComplete }) => {
   const [analysis, setAnalysis] = useState<PrescriptionAnalysisResult | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -50,13 +41,10 @@ export const PrescriptionAnalysisPage: React.FC<PrescriptionAnalysisPageProps> =
     setAnalysis(null);
 
     try {
-      const imageData = await fileToBase64(imageFile);
-      const result = await analyzePrescription(imageData, language);
-      setAnalysis(result);
-      onAnalysisComplete({ type: 'prescription-analysis', title: 'Prescription Analysis', data: result, language });
+      setAnalysis(await analyzePrescription());
     } catch (err) {
       console.error(err);
-      setError('Failed to analyze the prescription. The AI model may be unavailable, the content was blocked, or the image was unreadable. Please try another image.');
+      setError('Something went wrong. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -78,16 +66,16 @@ export const PrescriptionAnalysisPage: React.FC<PrescriptionAnalysisPageProps> =
             <div className="flex items-center justify-center gap-3">
                 <ClipboardListIcon className="w-10 h-10 text-green-500" />
                 <h1 className="text-4xl md:text-5xl font-bold text-slate-800 tracking-tight">
-                    Prescription Analysis
+                    Prescription Notes
                 </h1>
             </div>
             <p className="mt-3 text-base text-slate-600">
-                Upload a doctor's prescription to get a clear, easy-to-understand summary and find nearby pharmacies.
+                Keep your prescription photo in view while you type out your medicines, and find nearby pharmacies. GeoSick does not read the photo for you.
             </p>
         </header>
 
         <div className="w-full max-w-7xl mx-auto mt-6">
-            <SafetyDisclaimerBanner featureName="Prescription Reader" />
+            <SafetyDisclaimerBanner featureName="Prescription Notes" />
         </div>
 
         <main className="w-full max-w-7xl mx-auto mt-4 grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
@@ -99,7 +87,7 @@ export const PrescriptionAnalysisPage: React.FC<PrescriptionAnalysisPageProps> =
                             <div className="w-full h-full">
                                 <img src={imagePreview} alt="Selected prescription preview" className="w-full h-full object-contain rounded-md" />
                                  {!isLoading && (
-                                     <button onClick={clearImage} className="absolute top-2 right-2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5 transition-colors">
+                                     <button onClick={clearImage} aria-label="Clear image" className="absolute top-2 right-2 bg-black/50 hover:bg-black/70 text-white rounded-full p-1.5 transition-colors">
                                         <CloseIcon className="w-5 h-5" />
                                      </button>
                                 )}
@@ -113,8 +101,8 @@ export const PrescriptionAnalysisPage: React.FC<PrescriptionAnalysisPageProps> =
                         disabled={!imageFile || isLoading}
                         className="w-full mt-6 bg-green-500 hover:bg-green-600 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-semibold py-3 px-4 rounded-lg flex items-center justify-center transition-all duration-200"
                     >
-                        <ScanIcon className="w-5 h-5 mr-2" />
-                        {isLoading ? 'Analyzing...' : 'Analyze Prescription'}
+                        <ClipboardListIcon className="w-5 h-5 mr-2" />
+                        Start Medicine List
                     </button>
                 </div>
             </div>
@@ -128,14 +116,18 @@ export const PrescriptionAnalysisPage: React.FC<PrescriptionAnalysisPageProps> =
                         <p>{error}</p>
                     </div>
                 ) : analysis ? (
-                    <PrescriptionReport result={analysis} imageUrl={imagePreview} />
+                    <PrescriptionReport
+                        result={analysis}
+                        imageUrl={imagePreview || ''}
+                        onConfirm={medicines => onAnalysisComplete({ type: 'prescription-analysis', title: 'Prescription Notes', data: { ...analysis, medicines, verifiedByUser: true }, language })}
+                    />
                 ) : (
                     <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200/80 h-full flex flex-col items-center justify-center text-center">
                         <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
                            <ClipboardListIcon className="w-8 h-8 text-slate-400" />
                         </div>
                         <h2 className="text-xl font-bold text-slate-800">Awaiting Prescription</h2>
-                        <p className="text-slate-500 mt-1">Upload an image of your prescription to see the details here.</p>
+                        <p className="text-slate-500 mt-1">Upload a photo of your prescription, then list your medicines here.</p>
                     </div>
                 )}
             </div>
