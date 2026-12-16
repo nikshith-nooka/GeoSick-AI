@@ -1,8 +1,8 @@
 /**
- * High-Accuracy Reverse Geocoder & Spatial Location Resolver
- * Combines online open-reverse geocoding (OpenStreetMap / BigDataCloud) with
- * an extensive offline geographical gazetteer.
+ * Turns coordinates into a place name (BigDataCloud, then a built-in list of cities) and
+ * place names into coordinates (built-in lists only).
  */
+import { majorCities } from '../data/cities';
 
 interface SpatialPoint {
     name: string;
@@ -197,71 +197,22 @@ export async function resolveRealisticLocationName(lat: number, lng: number): Pr
 
     // Country / Zone heuristic by latitude & longitude
     if (lat >= 8 && lat <= 37 && lng >= 68 && lng <= 97) {
-        return `Central Deccan / Regional Sub-district (${lat.toFixed(2)}°N, ${lng.toFixed(2)}°E), India`;
+        return `Unnamed area (${lat.toFixed(2)}°N, ${lng.toFixed(2)}°E), India`;
     }
 
-    return `Regional District (${lat.toFixed(2)}°, ${lng.toFixed(2)}°)`;
-}
-
-export interface LiveAirTelemetry {
-    pm25: number;
-    pm10: number;
-    no2: number;
-    aqiCategory: 'Good' | 'Moderate' | 'Unhealthy for Sensitive Groups' | 'Hazardous';
-    source: 'OpenAQ Live Sensor' | 'Spatial Sensor Interpolation';
-    lastUpdated: string;
+    return `Unnamed area (${lat.toFixed(2)}°, ${lng.toFixed(2)}°)`;
 }
 
 /**
- * Fetches real-time air quality sensor readings from OpenAQ v3 API around coordinates
+ * Finds a place by name in the built-in lists. Returns null when it is not there.
  */
-export async function fetchLiveOpenAqTelemetry(lat: number, lng: number): Promise<LiveAirTelemetry> {
-    try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 4000);
-        const res = await fetch(
-            `https://api.openaq.org/v3/locations?coordinates=${lat},${lng}&radius=25000&limit=1`,
-            { signal: controller.signal }
-        );
-        clearTimeout(timeout);
-
-        if (res.ok) {
-            const data = await res.json();
-            if (data.results && data.results.length > 0) {
-                const loc = data.results[0];
-                const pm25 = loc.sensors?.find((s: any) => s.parameter?.name === 'pm25')?.lastValue || 42.5;
-                const pm10 = loc.sensors?.find((s: any) => s.parameter?.name === 'pm10')?.lastValue || 78.0;
-                const no2 = loc.sensors?.find((s: any) => s.parameter?.name === 'no2')?.lastValue || 24.1;
-
-                let aqiCategory: LiveAirTelemetry['aqiCategory'] = 'Good';
-                if (pm25 > 150) aqiCategory = 'Hazardous';
-                else if (pm25 > 55) aqiCategory = 'Unhealthy for Sensitive Groups';
-                else if (pm25 > 35) aqiCategory = 'Moderate';
-
-                return {
-                    pm25: Number(pm25.toFixed(1)),
-                    pm10: Number(pm10.toFixed(1)),
-                    no2: Number(no2.toFixed(1)),
-                    aqiCategory,
-                    source: 'OpenAQ Live Sensor',
-                    lastUpdated: new Date().toLocaleTimeString()
-                };
-            }
-        }
-    } catch {
-        // Fall back to spatial interpolation
-    }
-
-    // Heuristic atmospheric spatial estimation based on latitude & proximity to urban density
-    const isUrban = Math.abs(lat - 28.6) < 1.0 || Math.abs(lat - 19.0) < 1.0 || Math.abs(lat - 17.4) < 1.0;
-    const basePm25 = isUrban ? 68.4 : 32.2;
-    return {
-        pm25: basePm25,
-        pm10: basePm25 * 1.8,
-        no2: isUrban ? 38.2 : 14.5,
-        aqiCategory: isUrban ? 'Unhealthy for Sensitive Groups' : 'Moderate',
-        source: 'Spatial Sensor Interpolation',
-        lastUpdated: new Date().toLocaleTimeString()
-    };
+export function findPlaceOffline(query: string): { name: string; country: string; lat: number; lng: number } | null {
+    const q = query.trim().toLowerCase();
+    if (q.length < 3) return null;
+    const places = [...GAZETTEER, ...majorCities];
+    const city = q.split(',')[0].trim(); // "Hyderabad, India" -> "hyderabad"
+    return places.find(p => p.name.toLowerCase() === city)
+        || (city.length >= 3 && places.find(p => p.name.toLowerCase().startsWith(city)))
+        || (city.length >= 4 && places.find(p => p.name.toLowerCase().includes(city)))
+        || null;
 }
-
