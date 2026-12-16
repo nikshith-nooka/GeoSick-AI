@@ -55,7 +55,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, currentPage, onNavigate,
             items: [
                 { page: 'image-analysis', label: 'Scan Skin & Photos', icon: <ScanIcon className="w-5 h-5 text-cyan-400" /> },
                 { page: 'symptom-checker', label: 'Check Symptoms', icon: <StethoscopeIcon className="w-5 h-5 text-emerald-400" /> },
-                { page: 'prescription-analysis', label: 'Read Prescription', icon: <DocumentChartBarIcon className="w-5 h-5 text-amber-400" /> },
+                { page: 'prescription-analysis', label: 'Prescription Notes', icon: <DocumentChartBarIcon className="w-5 h-5 text-amber-400" /> },
                 { page: 'mental-health', label: 'Mood & Well-being', icon: <CpuChipIcon className="w-5 h-5 text-indigo-400" /> },
                 { page: 'water-log', label: 'Water Tracker', icon: <ShieldCheckIcon className="w-5 h-5 text-teal-400" /> },
             ]
@@ -64,14 +64,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, currentPage, onNavigate,
             title: "Neighborhood Safety",
             items: [
                 { page: 'explore', label: '3D Health Globe', icon: <GlobeIcon className="w-5 h-5 text-cyan-400" /> },
-                { page: 'live-alerts', label: 'Local Health Alerts', icon: <ShieldCheckIcon className="w-5 h-5 text-rose-400" /> },
+                { page: 'live-alerts', label: 'Health Advisories', icon: <ShieldCheckIcon className="w-5 h-5 text-rose-400" /> },
             ]
         },
         {
             title: "City Help",
             items: [
-                { page: 'municipal-tickets', label: 'Report an Issue', icon: <ShieldCheckIcon className="w-5 h-5 text-orange-400" /> },
-                { page: 'ai-flywheel', label: 'Impact & Community Stats', icon: <CpuChipIcon className="w-5 h-5 text-purple-400" /> },
+                { page: 'municipal-tickets', label: 'Local Issue Log', icon: <ShieldCheckIcon className="w-5 h-5 text-orange-400" /> },
+                { page: 'ai-flywheel', label: 'Image Models', icon: <CpuChipIcon className="w-5 h-5 text-purple-400" /> },
             ]
         },
         {
@@ -105,7 +105,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, currentPage, onNavigate,
                         </div>
                         <div>
                             <h1 className="text-lg font-black tracking-tight leading-none text-white">GeoSick AI</h1>
-                            <span className="text-[10px] font-mono text-cyan-400 tracking-wider">SOVEREIGN HEALTH</span>
+                            <span className="text-[10px] font-mono text-cyan-400 tracking-wider">HEALTH GUIDANCE</span>
                         </div>
                     </div>
                     <button onClick={onClose} className="md:hidden p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white" aria-label="Close menu">
@@ -160,10 +160,10 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, currentPage, onNavigate,
                                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                                 </span>
-                                <span className="text-[11px] font-extrabold text-blue-200 tracking-wide uppercase">Sovereign On-Device</span>
+                                <span className="text-[11px] font-extrabold text-blue-200 tracking-wide uppercase">Runs On Your Device</span>
                             </div>
                             <p className="text-[10px] text-slate-300 mt-0.5 leading-tight group-hover:text-white transition-colors">
-                                🔒 100% Private: 0 bytes sent to external cloud AI
+                                Photos and health notes are not uploaded
                             </p>
                         </button>
                     </div>
@@ -199,6 +199,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, currentPage, onNavigate,
                     <div className="bg-slate-900 border border-blue-500/40 rounded-3xl max-w-lg w-full p-6 text-white shadow-2xl relative space-y-5 animate-scale-up">
                         <button
                             onClick={() => setIsTrustModalOpen(false)}
+                            aria-label="Close"
                             className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-full bg-slate-800"
                         >
                             <CloseIcon className="w-5 h-5" />
@@ -209,30 +210,30 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, currentPage, onNavigate,
                                 <ShieldCheckIcon className="w-7 h-7" />
                             </div>
                             <div>
-                                <h3 className="text-lg font-bold text-white">GeoSick Sovereign AI Architecture</h3>
-                                <p className="text-xs text-blue-300 font-mono">100% AIR-GAPPED & ON-DEVICE SECURE</p>
+                                <h3 className="text-lg font-bold text-white">How GeoSick Handles Data</h3>
+                                <p className="text-xs text-blue-300 font-mono">What stays here and what does not</p>
                             </div>
                         </div>
 
                         <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
                             <div className="p-3 bg-slate-800/80 rounded-2xl border border-slate-700">
-                                <strong className="text-white block mb-1">🛡️ Zero Cloud Data Transmission</strong>
+                                <strong className="text-white block mb-1">🛡️ What stays on this device</strong>
                                 <p>
-                                    Your personal medical documents, prescription photos, and skin camera captures never leave your browser. All neural inference runs via WebAssembly (WASM SIMD) on local hardware.
+                                    Photos, symptom text, mood answers and history are processed and stored in this browser. Anyone who can open this browser profile can read them.
                                 </p>
                             </div>
 
                             <div className="p-3 bg-slate-800/80 rounded-2xl border border-slate-700">
-                                <strong className="text-white block mb-1">🧠 Edge PyTorch & ONNX Weights</strong>
+                                <strong className="text-white block mb-1">🌐 What uses the internet</strong>
                                 <p>
-                                    Trained models (<span className="font-mono text-blue-300">GeoSick-EnvNet</span> and <span className="font-mono text-blue-300">GeoSick-DermaVector</span>) run locally at 60 FPS without sending API requests to OpenAI or Google.
+                                    Place names (BigDataCloud), nearby hospitals (OpenStreetMap), globe images, and the first download of the mood model. The first two receive your coordinates.
                                 </p>
                             </div>
 
                             <div className="p-3 bg-slate-800/80 rounded-2xl border border-slate-700">
-                                <strong className="text-white block mb-1">📋 Peer-Reviewed Clinical Standards</strong>
+                                <strong className="text-white block mb-1">📋 Limits</strong>
                                 <p>
-                                    Pharmacological warnings, drug-drug contraindications, and laboratory recommendations are built strictly from World Health Organization (WHO) and Indian Council of Medical Research (ICMR) clinical management guidelines.
+                                    The advice comes from fixed rules and two experimental image models. No clinician has reviewed it. It does not replace a doctor.
                                 </p>
                             </div>
                         </div>
@@ -241,7 +242,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, currentPage, onNavigate,
                             onClick={() => setIsTrustModalOpen(false)}
                             className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl transition-all shadow-md"
                         >
-                            Understood & Verified
+                            Got it
                         </button>
                     </div>
                 </div>
