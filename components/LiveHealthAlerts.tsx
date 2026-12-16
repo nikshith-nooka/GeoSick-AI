@@ -111,15 +111,15 @@ export const LiveHealthAlerts: React.FC = () => {
             return (
                 <div className="flex flex-col items-center justify-center h-48 text-center bg-slate-50/50 rounded-lg p-6 border-2 border-dashed border-slate-200">
                     <BellIcon className="w-12 h-12 mb-3 text-slate-300" />
-                    <p className="font-semibold text-slate-600">Updates Paused</p>
+                    <p className="font-semibold text-slate-600">Advice Hidden</p>
                     <p className="text-sm text-slate-500 mb-4 max-w-xs">
-                        Real-time alerts are paused to save data and API usage.
+                        Allow location to include advice for your area.
                     </p>
                     <button 
                         onClick={toggleLive} 
                         className="text-sm bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-6 rounded-full transition-all shadow-sm hover:shadow-md"
                     >
-                        Enable Live Alerts
+                        Show Advice
                     </button>
                 </div>
             );
@@ -129,7 +129,7 @@ export const LiveHealthAlerts: React.FC = () => {
             return (
                 <div className="flex flex-col items-center justify-center h-48 text-center text-slate-500">
                     <LoadingSpinner />
-                    <p className="mt-3 font-medium">Fetching Latest Health Alerts...</p>
+                    <p className="mt-3 font-medium">Loading advice...</p>
                 </div>
             );
         }
@@ -146,8 +146,8 @@ export const LiveHealthAlerts: React.FC = () => {
         if (!currentAlert) {
              return (
                 <div className="flex flex-col items-center justify-center h-48 text-center text-slate-500">
-                    <p className="font-semibold">No Health Alerts</p>
-                    <p className="text-sm">No significant health alerts found at this time.</p>
+                    <p className="font-semibold">Nothing to Show</p>
+                    <p className="text-sm">Check your local health department for current alerts.</p>
                 </div>
             );
         }
@@ -194,7 +194,7 @@ export const LiveHealthAlerts: React.FC = () => {
         <section className="w-full max-w-4xl mx-auto py-8 mb-8">
             <div className="relative flex flex-col items-center mb-6">
                 <div className="flex items-center gap-3">
-                    <h2 className="text-xl sm:text-2xl font-bold text-slate-700">Live Health Alerts</h2>
+                    <h2 className="text-xl sm:text-2xl font-bold text-slate-700">Health Advisories</h2>
                     <button
                         onClick={toggleLive}
                         className={`text-[10px] uppercase tracking-wider font-bold px-3 py-1 rounded-full border transition-all duration-300 ${
