@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TELE_MANAS, VANDREVALA } from '../services/redFlags';
 
 export const EmergencyHelpline: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -19,14 +20,14 @@ export const EmergencyHelpline: React.FC = () => {
       badgeColor: 'bg-pink-500/20 text-pink-300 border-pink-500/40',
     },
     {
-      number: '080-46110007',
-      name: 'NIMHANS Tele-MANAS Mental Health',
+      number: TELE_MANAS,
+      name: 'Tele-MANAS Mental Health',
       description: 'Govt. of India 24x7 clinical psychological crisis and suicide prevention',
       badge: 'Mental Crisis 24/7',
       badgeColor: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40',
     },
     {
-      number: '1860-2662-345',
+      number: VANDREVALA,
       name: 'Vandrevala Foundation Mental Health',
       description: 'Free confidential counseling in 11+ Indian languages',
       badge: 'Crisis Counseling',
@@ -51,7 +52,7 @@ export const EmergencyHelpline: React.FC = () => {
   return (
     <>
       {/* Floating Trigger Pill */}
-      <div className="fixed bottom-6 right-6 z-40">
+      <div className="fixed bottom-20 md:bottom-6 right-6 z-40">
         <button
           onClick={() => setIsOpen(true)}
           className="group relative flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-gradient-to-r from-red-600 via-rose-600 to-red-700 text-white font-bold text-xs sm:text-sm tracking-wide shadow-2xl shadow-red-900/60 hover:shadow-red-600/50 hover:scale-105 active:scale-95 transition-all duration-300 border border-red-400/40 backdrop-blur-md"
@@ -72,7 +73,7 @@ export const EmergencyHelpline: React.FC = () => {
 
       {/* Emergency Modal */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
+        <div role="dialog" aria-modal="true" aria-label="Emergency helplines" className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn">
           <div className="relative w-full max-w-xl rounded-2xl border-2 border-red-500/60 bg-gray-900 text-gray-100 p-6 shadow-2xl shadow-red-950/80 overflow-hidden max-h-[90vh] flex flex-col">
             {/* Header */}
             <div className="flex items-start justify-between gap-4 pb-4 border-b border-gray-800">
@@ -87,12 +88,13 @@ export const EmergencyHelpline: React.FC = () => {
                     Emergency Medical & Crisis Helplines
                   </h3>
                   <p className="text-xs text-gray-400">
-                    Immediate 24/7 public emergency hotlines in India. Tap any number to call.
+                    Emergency and crisis numbers in India. Tap any number to call.
                   </p>
                 </div>
               </div>
               <button
                 onClick={() => setIsOpen(false)}
+                aria-label="Close"
                 className="p-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white transition-colors"
               >
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -119,7 +121,7 @@ export const EmergencyHelpline: React.FC = () => {
                   </div>
 
                   <a
-                    href={`tel:${contact.number.replace(/[^0-9]/g, '')}`}
+                    href={`tel:${contact.number.replace(/[^0-9+]/g, '')}`}
                     className="flex-shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-bold text-sm shadow-md shadow-red-950/50 hover:scale-105 transition-all"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -133,7 +135,7 @@ export const EmergencyHelpline: React.FC = () => {
 
             {/* Footer */}
             <div className="pt-3 border-t border-gray-800 flex items-center justify-between text-xs text-gray-400">
-              <span>GeoSick Sovereign Emergency Support</span>
+              <span>Outside India, call your local emergency number</span>
               <button
                 onClick={() => setIsOpen(false)}
                 className="px-3.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-200 font-medium"
