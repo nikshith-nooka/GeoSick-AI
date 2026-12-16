@@ -220,7 +220,7 @@ export const ChatBot: React.FC<ChatBotProps> = ({ onNavigate }) => {
         <>
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="fixed bottom-6 right-6 bg-blue-500 text-white rounded-full p-3 shadow-lg hover:bg-blue-600 transition-transform transform hover:scale-110 z-50 flex items-center justify-center group"
+                className="fixed bottom-36 md:bottom-20 right-6 bg-blue-500 text-white rounded-full p-3 shadow-lg hover:bg-blue-600 transition-transform transform hover:scale-110 z-50 flex items-center justify-center group"
                 aria-label="Toggle Chatbot"
             >
                 {isOpen ? <CloseIcon className="w-7 h-7"/> : (
@@ -232,7 +232,7 @@ export const ChatBot: React.FC<ChatBotProps> = ({ onNavigate }) => {
             </button>
 
             {isOpen && (
-                <div className="fixed bottom-24 right-6 w-[90vw] max-w-sm h-[70vh] max-h-[550px] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col z-40 animate-fade-in-up overflow-hidden">
+                <div className="fixed bottom-52 md:bottom-36 right-6 w-[calc(100vw-3rem)] max-w-sm h-[60vh] max-h-[550px] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col z-40 animate-fade-in-up overflow-hidden">
                     <header className="p-4 flex justify-between items-center bg-slate-50 border-b border-slate-200">
                          <div className="w-32">
                             <LanguageSelector variant="chatbot" />
