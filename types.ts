@@ -26,7 +26,7 @@ export interface MunicipalTicket {
   user_phone?: string;
   hazard_type: string;
   severity: 'Priority 1 (High Vector Risk)' | 'Priority 2 (Moderate Risk)' | 'Priority 3 (Advisory)';
-  status: 'Dispatched' | 'In-Progress' | 'Resolved';
+  status: 'Open' | 'In-Progress' | 'Resolved';
   assigned_team: string;
   coordinates: string;
   summary: string;
@@ -79,18 +79,10 @@ export interface ImageQualityReport {
   suggestion?: string;
 }
 
-export interface SecondaryHazard {
-  hazard: string;
-  description: string;
-  confidence: number;
-  category: string;
-}
-
 export interface TamperProofExif {
   timestamp: string;
-  latitude: number;
-  longitude: number;
-  deviceHash: string;
+  latitude?: number;
+  longitude?: number;
   sha256Checksum: string;
 }
 
@@ -121,7 +113,6 @@ export interface AnalysisResult {
   summary: string;
   isCleanBaseline?: boolean;
   imageQuality?: ImageQualityReport;
-  secondaryHazard?: SecondaryHazard;
   tamperProof?: TamperProofExif;
   differentialProbabilities?: { label: string; confidence: number }[];
   confidenceScore?: number;
