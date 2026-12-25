@@ -1,3 +1,5 @@
+> **Note:** this is the original hackathon version of GeoSick, from March 2026. The current version is at https://github.com/nikshith-nooka/GeoSick--AI.
+
 <div align="center">
 
 <img src="public/favicon.svg" alt="GeoSick AI logo" width="96" />
